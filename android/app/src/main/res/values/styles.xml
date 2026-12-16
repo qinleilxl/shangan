@@ -1,0 +1,11 @@
+<resources>
+    <string name="origin" translatable="false">https://shangan-chongqing-study.qinleilxl.chatgpt.site</string>
+    <style name="Tablet" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#305ABD</item>
+        <item name="android:windowBackground">#F8F5EC</item>
+        <item name="android:statusBarColor">#FFFEF9</item>
+        <item name="android:navigationBarColor">#FFFEF9</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

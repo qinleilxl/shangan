@@ -1,0 +1,46 @@
+{
+  "name": "shangan-study",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node server.mjs --dev",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.mjs",
+    "setup": "python3 scripts/setup.py && python3 scripts/supplement.py && python3 scripts/essay_archive.py && python3 scripts/extra_papers.py && python3 scripts/cache_recent.py && python3 scripts/import.py",
+    "test": "node --test tests/*.test.mjs",
+    "bank:export": "node scripts/site-bank.mjs --bank-only && node scripts/site-media.mjs && node scripts/offline-bank.mjs && npm run bank:verify && python3 scripts/bank-sources.py",
+    "bank:verify": "node scripts/verify-bank.mjs",
+    "audit:bank": "python3 scripts/audit.py",
+    "test:browser": "npm run build && node tests/run-browser.mjs",
+    "test:private": "npm run build && node tests/private-browser.mjs",
+    "test:figures": "node tests/run-browser.mjs --figures",
+    "test:sites": "npm run build:sites && node tests/sites-runtime.mjs",
+    "build:sites": "npm --prefix sites/shangan run build && npm --prefix sites/shangan run validate"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "fflate": "0.8.2",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://shangan.qinleilxl.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qinleilxl/shangan.git"
+  }
+}

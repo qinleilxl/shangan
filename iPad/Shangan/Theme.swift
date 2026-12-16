@@ -1,0 +1,490 @@
+import SwiftUI
+import WebKit
+
+enum Palette {
+  static let ground = Color(hex: "#F8F5EC"), paper = Color(hex: "#FFFEF9")
+  static let ink = Color(hex: "#20334F"), soft = Color(hex: "#51617A"), line = Color(hex: "#CFD5D5")
+  static let accent = Color(hex: "#305ABD"), wash = Color(hex: "#EAF1FC")
+  static let tab = Color(hex: "#FFDB83"), binding = Color(hex: "#394E68")
+  static let fieldLine = Color(hex: "#8493A4")
+  static let good = Color(hex: "#048566"), bad = Color(hex: "#C23D46")
+}
+extension View {
+  func paper(_ radius: CGFloat = 16) -> some View {
+    background(Palette.paper, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(
+          Palette.line, lineWidth: 1.3
+        ).allowsHitTesting(false))
+  }
+}
+struct StationeryState: View {
+  let text: String
+  var loading = false
+  var compact = false
+
+  init(_ text: String, loading: Bool = false, compact: Bool = false) {
+    self.text = text
+    self.loading = loading
+    self.compact = compact
+  }
+
+  var body: some View {
+    let layout = compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 10))
+    layout {
+      StudyIcon(loading ? "sticker-loading" : "sticker-empty", size: compact ? 29 : 86)
+      HStack(alignment: .lastTextBaseline, spacing: 3) {
+        Text(loading && text.hasSuffix("…") ? String(text.dropLast()) : text)
+          .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        if loading { LoadingDots().accessibilityHidden(true) }
+      }.font(compact ? .footnote : .body).foregroundStyle(Palette.soft)
+    }.frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 32 : 152)
+      .accessibilityElement(children: .combine)
+  }
+}
+
+extension View {
+  func studyActivity(_ message: String?) -> some View {
+    self.disabled(message != nil)
+      .accessibilityHidden(message != nil)
+      .overlay {
+        if let message {
+          ZStack {
+            Palette.ground.opacity(0.72)
+            StationeryState(message, loading: true)
+              .frame(maxWidth: 280).paper(18).padding(18)
+              .accessibilityIdentifier("study.activity")
+          }
+        }
+      }
+  }
+}
+
+private struct LoadingDots: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 3
+
+  var body: some View {
+    Group {
+      if reduceMotion { dots(active: nil) }
+      else {
+        PhaseAnimator([0, 1, 2]) { active in dots(active: active) }
+          animation: { _ in .easeInOut(duration: 0.38) }
+      }
+    }.alignmentGuide(.lastTextBaseline) { $0[.bottom] }
+  }
+
+  private func dots(active: Int?) -> some View {
+    HStack(spacing: diameter) {
+      ForEach(0..<3) { index in
+        Circle().frame(width: diameter, height: diameter)
+          .opacity(active == nil || active == index ? 1 : 0.4)
+      }
+    }.fixedSize()
+  }
+}
+
+struct IndexTabs<Value: Hashable>: View {
+  let title: String
+  @Binding var selection: Value
+  let choices: [Value]
+  var sticker: ((Value) -> String)? = nil
+  let label: (Value) -> String
+  @FocusState private var focused: Value?
+
+  private func tab(_ value: Value) -> some View {
+    let selected = value == selection
+    let shape = UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 0,
+      bottomTrailingRadius: 0, topTrailingRadius: 12)
+    return Button { selection = value } label: {
+      HStack(spacing: 5) {
+        if let sticker { StudyIcon(sticker(value), size: 25) }
+        Text(label(value)).font(.subheadline.weight(selected ? .bold : .medium))
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .padding(.horizontal, 10).frame(minHeight: 44)
+      .foregroundStyle(selected ? Palette.ink : Palette.soft)
+      .background(selected ? Palette.tab : Color(hex: "#EFEEE2"), in: shape)
+      .overlay { shape.strokeBorder(selected ? Palette.binding : Palette.fieldLine, lineWidth: 1.4) }
+      .overlay(alignment: .topLeading) {
+        if selected {
+          Capsule().fill(Palette.binding).frame(width: 18, height: 4)
+            .padding(.leading, 10).offset(y: -1)
+        }
+      }
+      .contentShape(Rectangle())
+    }.buttonStyle(.plain).focused($focused, equals: value)
+      .accessibilityLabel(label(value)).accessibilityAddTraits(selected ? .isSelected : [])
+      .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+        guard press.modifiers.isEmpty, let index = choices.firstIndex(of: value) else { return .ignored }
+        let step = press.key == .leftArrow ? -1 : 1
+        let next = choices[(index + step + choices.count) % choices.count]
+        selection = next
+        focused = next
+        return .handled
+      }
+  }
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .bottom, spacing: 2) {
+        ForEach(choices, id: \.self) { tab($0) }
+      }.fixedSize(horizontal: true, vertical: false)
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 2)], alignment: .leading, spacing: 4) {
+        ForEach(choices, id: \.self) { tab($0) }
+      }
+    }
+    .padding(.top, 2).padding(.bottom, 1)
+    .overlay(alignment: .bottom) { Rectangle().fill(Palette.binding).frame(height: 2) }
+    .accessibilityElement(children: .contain).accessibilityLabel(title)
+  }
+}
+
+private struct BookmarkTail: Shape {
+  func path(in r: CGRect) -> Path {
+    Path { path in
+      path.move(to: CGPoint(x: r.minX, y: r.minY))
+      path.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+      path.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+      path.addLine(to: CGPoint(x: r.midX, y: r.maxY - 5))
+      path.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+      path.closeSubpath()
+    }
+  }
+}
+
+struct BookmarkMenu<Value: Hashable, Options: View>: View {
+  let title: String
+  let current: String
+  @Binding var selection: Value
+  @ViewBuilder let options: () -> Options
+
+  var body: some View {
+    Menu {
+      Picker(title, selection: $selection) { options() }.pickerStyle(.inline)
+    } label: {
+      HStack(alignment: .center, spacing: 10) {
+        Text(current).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+          .fixedSize(horizontal: false, vertical: true)
+        StudyIcon("ink-ChevronDown", size: 17)
+          .foregroundStyle(Color(hex: "#213F44")).frame(width: 22, height: 44)
+          .background(alignment: .top) {
+            BookmarkTail().fill(Color(hex: "#8ABDAA")).frame(width: 22, height: 33)
+          }
+      }.padding(.leading, 12).padding(.trailing, 8).frame(minHeight: 44)
+        .background(Color(hex: "#F2F8EE"), in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: "#798E85"), lineWidth: 1.4) }
+        .contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityLabel(title).accessibilityValue(current)
+  }
+}
+
+private struct NotebookEntry: ViewModifier {
+  let search: Bool
+  @FocusState private var focused: Bool
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  func body(content: Content) -> some View {
+    HStack(spacing: 8) {
+      if search {
+        StudyIcon("ink-Search", size: 19).frame(width: 35)
+          .foregroundStyle(Color(hex: "#385D83"))
+      }
+      content.focused($focused)
+    }
+    .padding(.leading, search ? 0 : 22).padding(.trailing, 12).padding(.vertical, 4).frame(minHeight: 44)
+    .background {
+      Canvas { context, size in
+        let margin: CGFloat = search ? 36 : 14
+        if search {
+          context.fill(Path(CGRect(x: 0, y: 0, width: margin, height: size.height)),
+            with: .color(Color(hex: "#E3EDF7")))
+        } else {
+          let spacing: CGFloat = typeSize.isAccessibilitySize ? 44 : 32
+          for y in stride(from: spacing, to: size.height, by: spacing) {
+            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)),
+              with: .color(Color(hex: "#DCE4E7")))
+          }
+        }
+        context.fill(Path(CGRect(x: margin, y: 0, width: 1, height: size.height)),
+          with: .color(Color(hex: "#D99A91")))
+      }.background(Color(hex: "#FFFDF5")).clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+    .overlay {
+      RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? Palette.accent : Palette.fieldLine,
+        lineWidth: focused ? 2.5 : 1.4).allowsHitTesting(false)
+    }
+  }
+}
+
+extension View {
+  func notebookEntry(search: Bool = false) -> some View { modifier(NotebookEntry(search: search)) }
+}
+
+struct Action: ButtonStyle {
+  var primary = true
+  @Environment(\.isEnabled) private var enabled
+  func makeBody(configuration: Configuration) -> some View {
+    let down = enabled && configuration.isPressed
+    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+    let edge = enabled ? (primary ? Color(hex: "#213958") : Color(hex: "#7E765F")) : Palette.fieldLine
+    let fill = enabled ? (primary ? Color(hex: "#3058A3") : Color(hex: "#FFF7DF")) : Color(hex: "#E5E6E1")
+    configuration.label.font(.system(size: 16, weight: .semibold)).padding(.horizontal, 16)
+      .frame(minHeight: 44).foregroundStyle(enabled ? (primary ? Color.white : Palette.ink) : Palette.soft)
+      .background(fill, in: shape)
+      .overlay { shape.strokeBorder(edge, lineWidth: 1.5) }
+      .background { shape.fill(edge).offset(y: down || !enabled ? 1 : 3) }
+      .offset(y: down ? 2 : 0).padding(.bottom, 3)
+  }
+}
+
+func topicSticker(_ topic: String) -> String {
+  switch topic {
+  case "资料分析": "sticker-data"
+  case "数量关系": "sticker-quantity"
+  case "判断推理": "sticker-logic"
+  case "言语理解", "言语理解与表达": "sticker-language"
+  case "常识判断": "sticker-knowledge"
+  case "政治理论": "sticker-theory"
+  case "考场策略": "sticker-strategy"
+  default: "sticker-topics"
+  }
+}
+
+struct StudyIcon: View {
+  let name: String
+  let size: CGFloat
+
+  init(_ name: String, size: CGFloat = 18) {
+    self.name = name
+    self.size = size
+  }
+
+  var body: some View {
+    Image(name, bundle: .main)
+      .renderingMode(name.hasPrefix("ink-") ? .template : .original)
+      .resizable().scaledToFit().frame(width: size, height: size)
+      .accessibilityHidden(true)
+  }
+}
+
+struct StudyLabel: View {
+  let title: String
+  let icon: String
+  let size: CGFloat
+
+  init(_ title: String, icon: String, size: CGFloat = 19) {
+    self.title = title
+    self.icon = icon
+    self.size = size
+  }
+
+  var body: some View {
+    Label { Text(title) } icon: { StudyIcon(icon, size: size) }
+  }
+}
+
+struct IconAction: View {
+  let title: String
+  let symbol: String
+  var active = false
+  var action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      StudyIcon(symbol, size: 18).frame(width: 33, height: 33)
+      .foregroundStyle(active ? Palette.accent : Palette.ink)
+      .background(active ? Palette.wash : Color(hex: "#F4F2E7"), in: RoundedRectangle(cornerRadius: 9))
+      .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(active ? Palette.accent : Palette.fieldLine) }
+      .frame(width: 44, height: 44)
+      .contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityLabel(title).help(title)
+  }
+}
+struct Mountain: View {
+  static let artwork: Image? = {
+    #if os(iOS)
+      let url = Bundle.main.url(forResource: "chongqing", withExtension: "webp")
+    #else
+      let url: URL? = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(
+        path: "Resources/chongqing.webp")
+    #endif
+    guard let url else { return nil }
+    #if os(iOS)
+      return UIImage(contentsOfFile: url.path).map { Image(uiImage: $0) }
+    #else
+      return NSImage(contentsOf: url).map { Image(nsImage: $0) }
+    #endif
+  }()
+  var body: some View {
+    GeometryReader { proxy in
+      ZStack {
+        Color(hex: "#FFF6E3")
+        Self.artwork?.resizable().scaledToFill().frame(
+          width: proxy.size.width, height: proxy.size.height, alignment: .trailing
+        ).clipped()
+        LinearGradient(
+          stops: [
+            .init(color: Color(hex: "#FFF8E9"), location: 0),
+            .init(color: Color(hex: "#FFF8E9").opacity(0.88), location: 0.32),
+            .init(color: Color(hex: "#FFF8E9").opacity(0), location: 0.69),
+          ], startPoint: .leading, endPoint: .trailing)
+      }
+    }.accessibilityHidden(true)
+  }
+}
+private func markedSource(_ html: String, ranges: FocusRanges, opening: String, closing: String) -> String {
+  let raw = html as NSString
+  var offset = 0
+  var result = ""
+  for pair in ranges {
+    guard pair.count == 2, pair[0] >= offset, pair[0] < pair[1], pair[1] <= raw.length else { continue }
+    result += raw.substring(with: NSRange(location: offset, length: pair[0] - offset))
+    result += opening + raw.substring(with: NSRange(location: pair[0], length: pair[1] - pair[0])) + closing
+    offset = pair[1]
+  }
+  return result + raw.substring(from: offset)
+}
+
+func markedText(_ html: String, focus: FocusRanges?) -> AttributedString {
+  guard let focus, !focus.isEmpty else { return AttributedString(html.plain) }
+  let raw = markedSource(html, ranges: focus, opening: "\u{E000}", closing: "\u{E001}").plain
+  var result = AttributedString()
+  for (i, segment) in raw.components(separatedBy: "\u{E000}").enumerated() {
+    let parts = segment.components(separatedBy: "\u{E001}")
+    var text = AttributedString(parts[0])
+    if i > 0 {
+      text.backgroundColor = Color(hex: "#FFDF83")
+      text.foregroundColor = Palette.ink
+      text.inlinePresentationIntent = .stronglyEmphasized
+    }
+    result += text
+    for remainder in parts.dropFirst() { result += AttributedString(remainder) }
+  }
+  return result
+}
+
+struct Reading: View {
+  let html: String
+  var size: CGFloat = 17
+  var focus: FocusRanges? = nil
+  var onReady: (() -> Void)? = nil
+  var body: some View {
+    if html.contains("<img") || html.contains("<table") || html.contains("<sup")
+      || html.contains("<sub") || html.contains("<u>")
+    {
+      FormulaBlock(source: markedSource(html, ranges: focus ?? [], opening: "<mark>", closing: "</mark>"), size: size, onReady: onReady)
+    } else {
+      Text(markedText(html, focus: focus)).font(.system(size: size, weight: .regular)).lineSpacing(size * 0.52)
+        .frame(maxWidth: .infinity, alignment: .leading).fixedSize(
+          horizontal: false, vertical: true).onAppear { onReady?() }
+    }
+  }
+}
+
+struct FormulaBlock: View {
+  let source: String
+  let size: CGFloat
+  var onReady: (() -> Void)?
+  @State private var height: CGFloat = 76
+  @State private var width: CGFloat = 0
+  var body: some View {
+    HTMLView(content: source, size: size, width: width, height: $height, onReady: onReady)
+      .frame(height: height).background(
+        GeometryReader { proxy in
+          Color.clear.onChange(of: proxy.size.width, initial: true) { _, new in width = new }
+        })
+  }
+}
+
+struct HTMLView {
+  // Bundle the placeholder so it remains available when the original diagram cannot load.
+  private static let placeholder: String = {
+    let bundle = Bundle.main
+    #if os(iOS)
+      let data = UIImage(named: "sticker-figure", in: bundle, compatibleWith: nil)?.pngData()
+    #else
+      let data = bundle.image(forResource: "sticker-figure")?.tiffRepresentation
+        .flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
+    #endif
+    return data.map { "data:image/png;base64," + $0.base64EncodedString() } ?? ""
+  }()
+  let content: String
+  let size, width: CGFloat
+  @Binding var height: CGFloat
+  var onReady: (() -> Void)?
+  @MainActor func make(_ context: BridgeContext) -> WKWebView {
+    let config = WKWebViewConfiguration()
+    config.defaultWebpagePreferences.allowsContentJavaScript = false
+    let view = WKWebView(frame: .zero, configuration: config)
+    view.navigationDelegate = context
+    #if os(iOS)
+      view.scrollView.isScrollEnabled = false
+      view.isOpaque = false
+      view.backgroundColor = .clear
+    #endif
+    return view
+  }
+  @MainActor func refresh(_ view: WKWebView, _ context: BridgeContext) {
+    context.height = $height
+    context.onReady = onReady
+    let key = String(Int(width)) + content
+    guard width > 0, key != context.key else { return }
+    context.key = key
+    let html = """
+      <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: \(Service.origin) https://fb.fenbike.cn https://fb.fbstatic.cn; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+      <style>html,body,p{margin:0;background:transparent}body{font:\(size)px/1.86 -apple-system,'PingFang SC',sans-serif;color:#17253e;overflow-wrap:anywhere}
+      p+p{margin-top:.45em}img{max-width:100%;vertical-align:middle;height:auto}img[alt="公式"]{max-height:3.8em}
+      .missing-media{display:inline-block;padding:3px 7px 3px 32px;border:1px dashed #8493a4;border-radius:8px;font:14px/22px -apple-system,sans-serif;color:#445775;background:#fff8e5 url('\(Self.placeholder)') 4px center/24px 24px no-repeat}
+      mark{background:#ffdf83;color:#192b44;font-weight:650}mark img{outline:2px solid #e5a739}table{border-collapse:collapse;max-width:100%;font-size:.9em}td,th{border:1px solid #cad6e8;padding:4px}</style>
+      <body><main>\(content)</main></body>
+      """
+    view.loadHTMLString(html, baseURL: Service.connect.deletingLastPathComponent())
+  }
+  @MainActor final class BridgeContext: NSObject, WKNavigationDelegate {
+    var key = ""
+    var height: Binding<CGFloat>
+    var onReady: (() -> Void)?
+    init(height: Binding<CGFloat>) { self.height = height }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+      let current = key
+      webView.evaluateJavaScript("""
+        for (const image of document.querySelectorAll('main img')) {
+          if (image.complete && !image.naturalWidth && !image.hidden) {
+            const note = document.createElement('span');
+            note.className = 'missing-media';
+            note.textContent = image.alt === '公式' ? '公式未加载' : '原题图片未加载';
+            image.hidden = true;
+            image.after(note);
+          }
+        }
+        Math.ceil(document.body.getBoundingClientRect().height)
+        """) {
+        [weak self] result, _ in
+        guard let self, current == self.key else { return }
+        if let n = result as? NSNumber, n.doubleValue > 0 {
+          self.height.wrappedValue = max(30, CGFloat(n.doubleValue) + 3)
+        }
+        self.onReady?()
+      }
+    }
+    func webView(
+      _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+      decisionHandler(navigationAction.navigationType == .other ? .allow : .cancel)
+    }
+  }
+  @MainActor func makeCoordinator() -> BridgeContext { BridgeContext(height: $height) }
+}
+#if os(iOS)
+  extension HTMLView: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView { make(context.coordinator) }
+    func updateUIView(_ view: WKWebView, context: Context) { refresh(view, context.coordinator) }
+  }
+#else
+  extension HTMLView: NSViewRepresentable {
+    func makeNSView(context: Context) -> WKWebView { make(context.coordinator) }
+    func updateNSView(_ view: WKWebView, context: Context) { refresh(view, context.coordinator) }
+  }
+#endif

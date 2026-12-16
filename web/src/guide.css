@@ -1,0 +1,140 @@
+.plain-guide {
+  margin: 16px 0 20px;
+  background: #f4f8ff;
+  color: #223b5e;
+  border: 1px solid #d8e5fa;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.plain-guide > summary {
+  display: flex;
+  align-items: center;
+  color: #1d50b5;
+  cursor: pointer;
+  min-height: 46px;
+  font-weight: 650;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: inherit;
+  list-style: none;
+}
+.plain-guide > summary::-webkit-details-marker {
+  display: none;
+}
+.plain-guide > summary svg:last-child {
+  margin-left: auto;
+}
+.plain-guide[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.plain-body {
+  padding: 0 18px 16px;
+}
+.plain-body ol {
+  padding-inline-start: 1.5em;
+  margin: 0;
+}
+.plain-body li {
+  padding-inline-start: 3px;
+}
+.plain-body li::marker {
+  color: #2458bd;
+  font-weight: 650;
+}
+.plain-body li + li,
+.logic-basics p + p,
+.plain-terms div + div {
+  margin-top: 8px;
+}
+.plain-body .choice-hint {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #fff5e6;
+  color: #75441c;
+}
+.choice-hint b {
+  margin-inline-end: 0.65em;
+}
+.plain-body ol ~ .logic-basics {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #d8e5fa;
+}
+.logic-basics h4,
+.original-label {
+  font-size: 15px;
+  margin: 0 0 5px;
+  font-weight: 650;
+}
+.logic-basics b,
+.plain-terms dt {
+  font-weight: 650;
+  color: #204f9c;
+}
+.logic-cases {
+  margin: 12px 0;
+  background: white;
+  border-radius: 8px;
+  padding: 2px 12px;
+}
+.logic-cases > div {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  gap: 9px;
+  padding: 8px 0;
+}
+.logic-cases > div + div {
+  border-top: 1px solid #e6edf8;
+}
+.logic-cases dt {
+  color: #10674f;
+  font-weight: 650;
+}
+.logic-cases > div:nth-child(n + 3) dt {
+  color: #92500b;
+}
+.logic-cases b {
+  color: inherit;
+}
+.logic-recap {
+  font-size: 14px;
+  color: #38557c;
+}
+.plain-terms dt,
+.plain-terms dd {
+  display: inline;
+}
+.plain-terms dt {
+  margin-inline-end: 0.65em;
+}
+.more-terms > summary {
+  cursor: pointer;
+  color: #2254ae;
+  min-height: 36px;
+  padding-top: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.more-terms[open] > summary {
+  margin-bottom: 4px;
+}
+.analysis .original-label + .rich {
+  margin-top: 6px;
+}
+@media (max-width: 600px) {
+  .plain-guide > summary {
+    padding-inline: 12px;
+  }
+  .plain-body {
+    padding: 0 12px 12px;
+  }
+  .logic-cases {
+    padding-inline: 9px;
+  }
+  .logic-cases > div {
+    gap: 5px;
+  }
+}

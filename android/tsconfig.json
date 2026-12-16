@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": { "/guest.js": ["./src/guest.d.ts"] }
+  },
+  "include": ["src"]
+}

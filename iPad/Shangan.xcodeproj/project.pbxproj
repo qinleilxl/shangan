@@ -1,0 +1,275 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		14B46EF44B1F97A508F6C031 /* Notebook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2364AE1C6D060DD4C5D85C82 /* Notebook.swift */; };
+		17CBF8072F59E7761ADF8756 /* Study.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692AC5BEC5A1404547C1B122 /* Study.swift */; };
+		54728B5603371ACB401FD644 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1171E2A026D050B92258C969 /* Models.swift */; };
+		7CE1A5D6A02054AB2C3B2FCE /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECA5FC8AC3CE8BD6A2A3350 /* Theme.swift */; };
+		9DA8ABCEEEB6216741CB6291 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0476AFC6BAC7B1B1D4090840 /* App.swift */; };
+		9E3DC1A0637566A190CA8507 /* InkEraser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3899CF55B63A9173DAE7C0F8 /* InkEraser.swift */; };
+		663638D4E187233EC1A1CE96 /* InkShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = B572AFB026B476AEAF573318 /* InkShape.swift */; };
+		9AEE2B45C10E9DC19CC1C873 /* InkSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15A4C498D62F2622534B590 /* InkSurface.swift */; };
+		A30BC3D9D1418227384F390B /* Pencil.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DE6E82378AF40C7C50BE65 /* Pencil.swift */; };
+		BF7E273A7F7358FBB85B3C26 /* Resources/chongqing.webp in Resources */ = {isa = PBXBuildFile; fileRef = 9CE155867BD82A61E11CDB51 /* Resources/chongqing.webp */; };
+		CA239A1000F6C4D44F399481 /* Resources/Offline.txt in Resources */ = {isa = PBXBuildFile; fileRef = 83AA33EDFFC18056AB6A74CF /* Resources/Offline.txt */; };
+		D1971E1479C177C27BFEA0E4 /* Site.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEBDFE013B0D1227C4C38E3 /* Site.swift */; };
+		E506EDB9C32FCC0DCA861497 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DB4784D9030718BCD1DEC50C /* Assets.xcassets */; };
+		E82FC5A34A07C6F254C05FE7 /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A404C8C39A7FFF73822FCC4 /* Workspace.swift */; };
+		F5748BC9405B7E2C41F6F553 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = F834BBB380D24D19977FB39A /* Library.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0476AFC6BAC7B1B1D4090840 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		0DEBDFE013B0D1227C4C38E3 /* Site.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Site.swift; sourceTree = "<group>"; };
+		1171E2A026D050B92258C969 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		2364AE1C6D060DD4C5D85C82 /* Notebook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notebook.swift; sourceTree = "<group>"; };
+		5A404C8C39A7FFF73822FCC4 /* Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
+		692AC5BEC5A1404547C1B122 /* Study.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Study.swift; sourceTree = "<group>"; };
+		89EEE70645043460CA208DBC /* Shangan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shangan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9CE155867BD82A61E11CDB51 /* Resources/chongqing.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = Resources/chongqing.webp; sourceTree = "<group>"; };
+		83AA33EDFFC18056AB6A74CF /* Resources/Offline.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = Resources/Offline.txt; sourceTree = "<group>"; };
+		AECA5FC8AC3CE8BD6A2A3350 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		DB4784D9030718BCD1DEC50C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3899CF55B63A9173DAE7C0F8 /* InkEraser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkEraser.swift; sourceTree = "<group>"; };
+		B572AFB026B476AEAF573318 /* InkShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkShape.swift; sourceTree = "<group>"; };
+		A15A4C498D62F2622534B590 /* InkSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkSurface.swift; sourceTree = "<group>"; };
+		E9DE6E82378AF40C7C50BE65 /* Pencil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pencil.swift; sourceTree = "<group>"; };
+		F834BBB380D24D19977FB39A /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		462F5DBB97783061B84036F1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3C65E1C86240260AEBEEB564 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				89EEE70645043460CA208DBC /* Shangan.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		736AD0C1E32501281379C61D /* Shangan */ = {
+			isa = PBXGroup;
+			children = (
+				0476AFC6BAC7B1B1D4090840 /* App.swift */,
+				DB4784D9030718BCD1DEC50C /* Assets.xcassets */,
+				F834BBB380D24D19977FB39A /* Library.swift */,
+				1171E2A026D050B92258C969 /* Models.swift */,
+				2364AE1C6D060DD4C5D85C82 /* Notebook.swift */,
+				3899CF55B63A9173DAE7C0F8 /* InkEraser.swift */,
+				B572AFB026B476AEAF573318 /* InkShape.swift */,
+				A15A4C498D62F2622534B590 /* InkSurface.swift */,
+				E9DE6E82378AF40C7C50BE65 /* Pencil.swift */,
+				9CE155867BD82A61E11CDB51 /* Resources/chongqing.webp */,
+				83AA33EDFFC18056AB6A74CF /* Resources/Offline.txt */,
+				0DEBDFE013B0D1227C4C38E3 /* Site.swift */,
+				692AC5BEC5A1404547C1B122 /* Study.swift */,
+				AECA5FC8AC3CE8BD6A2A3350 /* Theme.swift */,
+				5A404C8C39A7FFF73822FCC4 /* Workspace.swift */,
+			);
+			path = Shangan;
+			sourceTree = "<group>";
+		};
+		FC48C32C0A8DD08175989C36 = {
+			isa = PBXGroup;
+			children = (
+				736AD0C1E32501281379C61D /* Shangan */,
+				3C65E1C86240260AEBEEB564 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A99FEAD425CD2BE1B0C294A0 /* Shangan */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 42CA9C6503278359524EF4F7 /* Build configuration list for PBXNativeTarget "Shangan" */;
+			buildPhases = (
+				02EA0D7ED7B90653D3073BE1 /* Sources */,
+				462F5DBB97783061B84036F1 /* Frameworks */,
+				2378670BCDB059E32BEFD67B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Shangan;
+			productName = Shangan;
+			productReference = 89EEE70645043460CA208DBC /* Shangan.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EB1AEA09F92A335888FE9582 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+			};
+			buildConfigurationList = F3CE7F3EC6020DF9746689A3 /* Build configuration list for PBXProject "Shangan" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+			);
+			mainGroup = FC48C32C0A8DD08175989C36;
+			productRefGroup = 3C65E1C86240260AEBEEB564 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A99FEAD425CD2BE1B0C294A0 /* Shangan */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2378670BCDB059E32BEFD67B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E506EDB9C32FCC0DCA861497 /* Assets.xcassets in Resources */,
+				BF7E273A7F7358FBB85B3C26 /* Resources/chongqing.webp in Resources */,
+				CA239A1000F6C4D44F399481 /* Resources/Offline.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		02EA0D7ED7B90653D3073BE1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9DA8ABCEEEB6216741CB6291 /* App.swift in Sources */,
+				F5748BC9405B7E2C41F6F553 /* Library.swift in Sources */,
+				54728B5603371ACB401FD644 /* Models.swift in Sources */,
+				14B46EF44B1F97A508F6C031 /* Notebook.swift in Sources */,
+				9E3DC1A0637566A190CA8507 /* InkEraser.swift in Sources */,
+				663638D4E187233EC1A1CE96 /* InkShape.swift in Sources */,
+				9AEE2B45C10E9DC19CC1C873 /* InkSurface.swift in Sources */,
+				A30BC3D9D1418227384F390B /* Pencil.swift in Sources */,
+				D1971E1479C177C27BFEA0E4 /* Site.swift in Sources */,
+				17CBF8072F59E7761ADF8756 /* Study.swift in Sources */,
+				7CE1A5D6A02054AB2C3B2FCE /* Theme.swift in Sources */,
+				E82FC5A34A07C6F254C05FE7 /* Workspace.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		208B3445237B07BEFDFD6D9F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 36;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "上岸手记";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_FILE = Shangan/Resources/Launch.plist;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.4.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qinleilxl.shangan.study;
+				PRODUCT_NAME = Shangan;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		4F86D7042E5C8FA61CB767AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		870931139DDD287EA9DC3B60 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 36;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "上岸手记";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_FILE = Shangan/Resources/Launch.plist;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.4.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qinleilxl.shangan.study;
+				PRODUCT_NAME = Shangan;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		F73445F7EA7FBB254DDFD19D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		42CA9C6503278359524EF4F7 /* Build configuration list for PBXNativeTarget "Shangan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				208B3445237B07BEFDFD6D9F /* Debug */,
+				870931139DDD287EA9DC3B60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F3CE7F3EC6020DF9746689A3 /* Build configuration list for PBXProject "Shangan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F73445F7EA7FBB254DDFD19D /* Debug */,
+				4F86D7042E5C8FA61CB767AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EB1AEA09F92A335888FE9582 /* Project object */;
+}

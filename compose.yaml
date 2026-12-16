@@ -1,0 +1,48 @@
+name: shangan
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN to the HTTPS origin}
+      APP_MODE: private
+      APP_BIND: 0.0.0.0
+    ports:
+      - "127.0.0.1:${APP_PORT:-4321}:4321"
+    volumes:
+      - study:/app/state
+      - type: bind
+        source: ./data/bank.db
+        target: /app/data/bank.db
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./data/tarzan-img
+        target: /app/data/tarzan-img
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./data/xingce/90-图片
+        target: /app/data/xingce/90-图片
+        read_only: true
+        bind: { create_host_path: false }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const host = new URL(process.env.PUBLIC_ORIGIN).host;
+          require('node:http').get({host:'127.0.0.1',port:4321,path:'/auth/me',
+          headers:{host,'x-forwarded-proto':'https'}}, r=>process.exit(r.statusCode===200?0:1))
+          .on('error',()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+volumes:
+  study:

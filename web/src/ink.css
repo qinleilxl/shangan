@@ -1,0 +1,219 @@
+.ink-toolbar,
+.ink-pens,
+.ink-toolbar button,
+.ink-caption,
+.ink-alert {
+  display: flex;
+  align-items: center;
+}
+.ink-toolbar {
+  gap: 3px;
+  margin: -13px 0 10px;
+  min-width: 0;
+  max-width: 100%;
+  color: #385578;
+}
+.ink-toolbar button {
+  min-height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
+  gap: 6px;
+  justify-content: center;
+  font-weight: 550;
+  font-size: 14px;
+  border-radius: 9px;
+  padding: 0 9px;
+  white-space: nowrap;
+  color: #3e587b;
+  -webkit-tap-highlight-color: transparent;
+}
+.ink-toolbar button[aria-pressed='true'],
+.ink-toolbar button:not(:disabled):hover {
+  color: #2055cd;
+  background: #ecf3ff;
+}
+.ink-toolbar button:active:not(:disabled) {
+  background: #dfebff;
+}
+.ink-toolbar button:disabled {
+  opacity: 0.45;
+}
+.ink-toolbar small {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.ink-toolbar.expanded {
+  position: sticky;
+  z-index: 5;
+  top: max(6px, env(safe-area-inset-top));
+  background: #fff;
+  padding: 4px;
+  border: 1px solid #dfe7f1;
+  box-shadow: 0 4px 18px #2649790d;
+  border-radius: 15px;
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+.ink-pens {
+  min-width: 0;
+  gap: 1px;
+  flex: 1;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 3px;
+  margin: -3px;
+  scrollbar-width: thin;
+}
+.ink-pens i {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+}
+.ink-divider {
+  height: 21px;
+  flex: none;
+  border-left: 1px solid var(--line);
+  margin: 0 4px;
+}
+.ink-caption {
+  font-size: 13px;
+  color: #546782;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 15px;
+}
+.ink-alert {
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #903612;
+  background: #fff5e7;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.ink-alert button {
+  color: #204fb0;
+  min-height: 36px;
+  font-weight: 600;
+}
+.ink-zone {
+  position: relative;
+  min-width: 0;
+  display: flow-root;
+}
+.ink-option-group {
+  position: relative;
+}
+.ink-option-group > svg,
+.ink-zone > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ink-zone.ink-finger {
+  touch-action: none;
+}
+.ink-zone.ink-writing,
+.ink-zone.ink-writing * {
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ink-zone.ink-writing img {
+  -webkit-user-drag: none;
+}
+.ink-zone[data-ink-area='stem'] {
+  margin: 16px 0;
+  padding: 7px 0;
+}
+.ink-zone .stem {
+  margin: 0;
+}
+.options .ink-zone > button {
+  width: 100%;
+}
+.options .ink-zone > button:disabled {
+  pointer-events: none;
+}
+.ink-material-scroll {
+  max-height: 46dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 12px;
+}
+.material .ink-zone .rich {
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+}
+.ink-notes {
+  margin-top: 20px;
+  padding: 0;
+  border: 1px solid #dae4f3;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.ink-notes > div:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  color: #546782;
+  padding: 9px 15px;
+  background: #f6f9fe;
+  border-bottom: 1px solid #e3ebf7;
+}
+.ink-dots {
+  height: clamp(245px, 33dvh, 460px);
+  background: radial-gradient(circle, #d1ddec 1px, transparent 1.25px) 0 0/19px 19px;
+}
+@media (min-width: 740px) and (max-width: 1370px) and (pointer: coarse) {
+  .exam.page {
+    width: min(1210px, 95%);
+    padding-top: 18px;
+  }
+  .exam .desk {
+    gap: 16px;
+  }
+  .exam .question {
+    padding: 24px;
+  }
+  .exam .tools button,
+  .exam .exam-foot button,
+  .exam .exam-head .plain {
+    min-height: 44px;
+  }
+  .exam .options button {
+    min-height: 58px;
+  }
+  .exam .answer-grid {
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 7px;
+  }
+  .exam .answer-grid button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 740px) {
+  .ink-toolbar button {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .ink-toolbar.expanded {
+    flex-wrap: wrap;
+  }
+  .ink-toolbar.expanded .ink-pens {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .ink-toolbar.expanded .ink-page-toggle {
+    margin-inline-start: auto;
+  }
+}

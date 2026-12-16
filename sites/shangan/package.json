@@ -1,0 +1,16 @@
+{
+  "name": "shangan-sites",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "dompurify": "3.5.1",
+    "lucide-react": "1.89.0",
+    "esbuild": "0.28.2"
+  }
+}

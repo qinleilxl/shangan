@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'com.qinleilxl.shangan'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.qinleilxl.shangan'
+        minSdk 26
+        targetSdk 35
+        versionCode 9
+        versionName '1.2.5'
+        testInstrumentationRunner 'com.qinleilxl.shangan.test.PenTest'
+    }
+    sourceSets.main.assets.srcDir rootProject.file('build/assets')
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def bundleTablet = tasks.register('bundleTablet', Exec) {
+    workingDir rootDir
+    commandLine 'node', 'tools/bundle.mjs'
+}
+tasks.named('preBuild').configure { dependsOn bundleTablet }
