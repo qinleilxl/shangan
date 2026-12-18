@@ -5,6 +5,10 @@ export function studyAction(s, method, path, q, body) {
       return s.home()
     case 'GET /api/session':
       return s.session(q.id)
+    case 'GET /api/wrong-review':
+      return s.inkHistory(q, true)
+    case 'GET /api/ink-history':
+      return s.inkHistory(q, false)
     case 'GET /api/search':
       return s.search(q)
     case 'GET /api/subsets':

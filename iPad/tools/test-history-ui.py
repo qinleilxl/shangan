@@ -32,23 +32,50 @@ for config in objs[objs[app]["buildConfigurationList"]]["buildConfigurations"]:
     settings.pop("DEVELOPMENT_TEAM", None)
     settings["PRODUCT_BUNDLE_IDENTIFIER"] = "test.shangan.history.sample"
 appsrc = work / "Shangan"
-shutil.copytree(root / "Shangan", appsrc, ignore=shutil.ignore_patterns(".build"))
+shutil.copytree(root / "Shangan", appsrc, ignore=shutil.ignore_patterns(".build", ".swiftpm"))
 shutil.copyfile(root / "Tests" / "HistoryUI.swift", work / "HistoryUI.swift")
 # A fresh local-only notebook on each launch, with no login and no cloud calls.
 entry = appsrc / "App.swift"
 text = entry.read_text()
-if text.count("          site.connect()") != 1:
+if text.count("          site.start()") != 1:
     sys.exit("Could not isolate the offline sample. Check App.swift before running UI tests.")
-entry.write_text(text.replace("          site.connect()", """          pen.finger = ProcessInfo.processInfo.environment["HISTORY_FINGER_DRAWING"] == "1"
+entry.write_text(text.replace("          site.start()", """          pen.finger = ProcessInfo.processInfo.environment["HISTORY_FINGER_DRAWING"] == "1"
           pen.nib = .monoline
           pen.color = "#F50056"
           pen.thickness = 7
-          app.sample()"""))
+          if ProcessInfo.processInfo.environment["HISTORY_VERSIONS"] == "1" {
+            site.connected = true
+            app.present(Sample.finished(Sample.fresh()))
+            app.reporting = false
+          } else { app.sample() }""").replace("if connected && !app.localPractice", "if false && connected && !app.localPractice"))
+site = appsrc / "Site.swift"
+marker = "  func send<T: Decodable>(_ path: String, data: Data?) async throws -> T {"
+stub = """
+    if ProcessInfo.processInfo.environment["HISTORY_VERSIONS"] == "1" {
+      if path.hasPrefix("/api/ink-history?") {
+        let q = Sample.solved[0]
+        let attempts = ["current","previous"].enumerated().map { i, key in
+          InkAttempt(id: key, title: "Test", started: Double(100000 - 10000 * i), number: 1, wrong: true)
+        }
+        let old = path.contains("attempt=previous")
+        return Exam(id: old ? "previous" : "current", title: "Test", mode: "inkHistory",
+          started: 1, deadline: nil, ended: 2, serverNow: 3, pos: 0, questions: [q],
+          answers: [q.id: old ? "B" : "A"], marks: [:], correct: 0, reviewAttempts: attempts) as! T
+      }
+      if path.hasPrefix("/api/ink?") {
+        let stroke = Stroke(id:"old",tool:"pen",color:"#F50056",width:7,area:"page",
+          points:[[0.2,0.2,0.8],[0.55,0.5,0.8]],aspect:1.0)
+        return InkSnapshot(revision:"test",strokes:path.contains("id=previous") ? [stroke] : []) as! T
+      }
+      throw CloudError(status:400,message:"Unexpected test request")
+    }
+"""
+site.write_text(site.read_text().replace(marker, marker + stub))
 study = appsrc / "Study.swift"
 sample = study.read_text()
 if sample.count('id: "pencil-practice",') != 1:
     sys.exit("Could not isolate notebook storage. Check Study.swift before running UI tests.")
-study.write_text(sample.replace('id: "pencil-practice",', 'id: UUID().uuidString,'))
+study.write_text(sample.replace('id: "pencil-practice",', 'id: ProcessInfo.processInfo.environment["HISTORY_VERSIONS"] == "1" ? "current" : UUID().uuidString,'))
 
 # XCUITest sends direct contacts. In one dedicated launch, let only this
 # disposable simulator copy classify them as Pencil. Keep every recognizer,

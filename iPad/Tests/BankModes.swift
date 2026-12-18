@@ -124,5 +124,39 @@ private struct BankCheck {
     try check(after.offline?.revision == home.offline?.revision && after.stars.contains(q), "Offline fallback")
     try check(exam.question.stem == session.question.stem && exam.answers[q] == "A" &&
               exam.marks[q] == true && saved == ink && ink.strokes.count == 1, "Record and ink")
+    let study = Study(site: site)
+    func wrongAttempt() async throws -> Exam {
+      let run: Exam = try await site.request("/api/start", body: ["mode": "review", "ids": [q]])
+      let _: Change = try await site.request("/api/update", body: [
+        "id": run.id, "pos": 0, "choice": "B", "lock": true
+      ])
+      return run
+    }
+    let first = try await wrongAttempt()
+    let firstBook = study.notebook(first)
+    await firstBook.open()
+    firstBook.change(ink.strokes)
+    await firstBook.save()
+    let retry = try await wrongAttempt()
+    let nextBook = study.notebook(retry)
+    await nextBook.open()
+    try check(nextBook.strokes.isEmpty && first.id != retry.id, "Hidden ink on new attempt")
+    let older = try await study.historyPage(q, attempt: nil)
+    try check(older.id == first.id && older.question.answer != nil, "Fallback to earlier ink")
+    var different = ink.strokes[0]
+    different.id = "second"
+    nextBook.change([different])
+    await nextBook.save()
+    let latest = try await study.historyPage(q, attempt: nil)
+    try check(latest.id == retry.id && latest.reviewAttempts?.count == 2, "Latest wrong attempt")
+    let preview = try await study.historyPage(q, attempt: first.id)
+    let reader = Notebook(site: site, id: preview.id, question: q, readOnly: true)
+    await reader.open()
+    reader.change([])
+    try check(reader.strokes == ink.strokes && !reader.failed, "Original ink is read-only")
+    let retainedInk: InkSnapshot = try await site.request(Service.path("/api/ink", ["id": retry.id, "question": q]))
+    try check(retainedInk.strokes == [different], "Different retry ink retained")
+    let summary: Home = try await site.request("/api/home")
+    try check(summary.recent.count == after.recent.count + 2, "No phantom history entries")
   }
 }

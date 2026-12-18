@@ -1,6 +1,6 @@
 # 上岸手记
 
-[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 平板 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/ShanganPad-1.2.5.apk) · [iPad 用 Xcode 安装](./iPad/README.md) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
+[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 平板 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/ShanganPad-1.2.5.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [用 Xcode 安装](./iPad/README.md) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
 
 上岸手记是一套公考练习工具。可以在电脑上按考点刷题，在手机上继续模考，也可以在 Android 平板或 iPad 上用手写笔直接在题目上演算。支持行测、申论、职测和综应，默认备考地区为重庆，可在右上角切换。
 
@@ -55,6 +55,10 @@ node scripts/offline-web.mjs
 [安装、手写笔检测与构建说明](./android/README.md) · [查看识别示例](./android/InputCheck.png)
 
 ## 自行安装 iPad 应用
+
+在 iPad 上安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，然后用 Safari 打开[上岸手记公开测试链接](https://testflight.apple.com/join/X85dnRyP)，点「接受」并安装。无需输入兑换码。已经加入的用户直接在 TestFlight 中更新即可。
+
+从 2.4.2 起，在线和离线练习都按作答次数分别保存笔迹。点「学习记录」复盘，或在「错题本」点开单题，可以查看原作答。点「历史笔迹」可切换记录。新练习默认隐藏以前的笔迹。
 
 iPad App 选择在线练习时连接演示站点 `https://shangan-chongqing-study.qinleilxl.chatgpt.site`。要切换到自己的兼容 Sites 服务，请在 [Models.swift](./iPad/Shangan/Models.swift) 修改 `Service.origin` 为自己的 HTTPS 根地址并重新编译。参见 [配置示例与验证步骤](./iPad/README.md#修改-ipad-连接的站点)。
 

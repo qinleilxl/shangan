@@ -1164,11 +1164,12 @@ private struct SavedQuestionPage: View {
         }.buttonStyle(Action())
         ForEach(hits) { hit in
           Button {
-            app.begin(["mode": "review", "ids": [hit.id]])
+            if wrong { app.showInkHistory(hit.id) }
+            else { app.begin(["mode": "review", "ids": [hit.id]]) }
           } label: {
             VStack(alignment: .leading, spacing: 10) {
               Text(hit.stem.plain.isEmpty ? "图形题 · 点按查看" : hit.stem.plain).lineLimit(3)
-              Text(hit.title.cleanTitle + " · 第 \(hit.originalNum) 题").font(.caption)
+              Text(hit.title.cleanTitle + " · 第 \(hit.originalNum) 题" + (wrong ? " · 查看原作答与笔迹" : "")).font(.caption)
                 .foregroundStyle(Palette.soft)
             }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
               .padding(16).paper()

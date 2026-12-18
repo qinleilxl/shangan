@@ -67,6 +67,23 @@ private struct AnswerEdit: Codable {
   private var methodsRequest: Task<[MethodLesson], Error>?
   @Published var methodResume: Exam?
   @Published var exam: Exam?
+  @Published var inkReview: InkReviewRequest?
+  func showInkHistory(_ question: String, attempt: String? = nil) {
+    guard !busy, !localPractice else { return }
+    inkReview = InkReviewRequest(question: question, attempt: attempt)
+  }
+  func historyPage(_ question: String, attempt: String?) async throws -> Exam {
+    var params = ["question": question]
+    if let attempt { params["attempt"] = attempt }
+    let path = Service.path(attempt == nil ? "/api/wrong-review" : "/api/ink-history", params)
+    let page: Exam = try await api.request(path, body: nil)
+    guard page.mode == "inkHistory", page.questions.count == 1, page.pos == 0,
+      page.question.id == question, attempt == nil || page.id == attempt,
+      page.reviewAttempts?.contains(where: { $0.id == page.id }) == true else {
+      throw CloudError(status: 0, message: "未找到原答卷，请刷新后重试。")
+    }
+    return page
+  }
   @Published var route: Route? = .home {
     didSet {
       if oldValue == .methods, route != .methods, methodResume != nil { methodResume = nil }
@@ -180,7 +197,7 @@ private struct AnswerEdit: Codable {
     try await api.request(Service.path("/api/session", ["id": id]), body: nil)
   }
   func sync(automatically: Bool = false) {
-    guard site.connected, !localPractice, !busy else { return }
+    guard site.connected, !localPractice, !busy, inkReview == nil else { return }
     guard let e = exam else {
       if automatically, home != nil {
         Task { await checkLibraryUpdates() }
@@ -670,10 +687,22 @@ private struct AnswerEdit: Codable {
       throw CloudError(status: 409, message: syncIssue ?? "作答尚未同步，请重试。")
     }
   }
+  private func saveNotebooks(_ e: Exam) async throws {
+    let books = notes.values.filter { $0.id == e.id }
+    for book in books { await book.save() }
+    guard let unsaved = books.first(where: { $0.hasUnsavedInk || ($0.localOnly && $0.failed) }) else { return }
+    if let index = e.questions.firstIndex(where: { $0.id == unsaved.question }) {
+      exam?.pos = index
+      essayText = e.answers[unsaved.question] ?? ""
+      reporting = false
+    }
+    throw CloudError(status: 409, message: "本题笔迹尚未保存完成，请点按顶部同步图标核对后重试。")
+  }
   func finish() {
     perform("正在批阅答卷…") { [self] in
       try await flush()
       guard let e = exam, !e.finished else { return }
+      try await saveNotebooks(e)
       if localPractice {
         present(Sample.finished(e))
         return
@@ -685,15 +714,8 @@ private struct AnswerEdit: Codable {
   func leave(to destination: Route? = nil) {
     perform("正在保存学习进度…") { [self] in
       try await flush()
-      for book in Array(notes.values) { await book.save() }
+      if let e = exam { try await saveNotebooks(e) }
       if let e = exam, e.usesClock {
-        if let book = notes.values.first(where: { $0.hasUnsavedInk }) {
-          if let index = e.questions.firstIndex(where: { $0.id == book.question }) {
-            exam?.pos = index
-            essayText = e.answers[book.question] ?? ""
-          }
-          throw CloudError(status: 409, message: "本题笔迹尚未同步，请点按云朵核对后再退出。")
-        }
         if e.timing != nil {
           let seq = nextClockSequence()
           let owner = clockID
@@ -741,6 +763,7 @@ private struct AnswerEdit: Codable {
   }
 
   func clearLibrary() {
+    inkReview = nil
     deferredRefresh?.cancel()
     homeRequest?.cancel()
     homeRequest = nil

@@ -38,7 +38,8 @@ const read = (key) => run(false, (s) => s.get(key))
 const write = (key, value) => run(true, (s) => s.put(value, key))
 const inkKeys = (id) =>
   run(false, (s) => s.getAllKeys(IDBKeyRange.bound('ink/' + id + '/', 'ink/' + id + '/\uffff')))
-const hasInk = async (id) => {
+const hasInk = async (id, question) => {
+  if (question) return !!(await read('ink/' + id + '/' + question))?.strokes.length
   for (const key of await inkKeys(id)) if ((await read(key))?.strokes.length) return true
   return false
 }
@@ -93,7 +94,7 @@ async function dispatch(route, body) {
     result.offline = bankInfo(bank)
     if (bank.kind === 'online') result.localBank = await hasPack().catch(() => false)
   }
-  if (['/api/start', '/api/session', '/api/finish', '/api/update', '/api/search'].includes(path)) {
+  if (['/api/start', '/api/session', '/api/wrong-review', '/api/ink-history', '/api/finish', '/api/update', '/api/search'].includes(path)) {
     return localImages(bank, result)
   }
   return result

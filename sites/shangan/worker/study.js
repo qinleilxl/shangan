@@ -331,6 +331,43 @@ export function createStudy(source, state, change, now = Date.now, hasInk = asyn
     else save(s)
     return { question: reveal(s, id) ? explain(getQ(id), s.answers[id], s.method) : null }
   }
+  // Project just one graded question from the original attempt. Never start,
+  // resume, submit or move a cursor while looking at a mistake.
+  async function inkHistory({ question, attempt }, wrongOnly) {
+    if (wrongOnly) requireThat(listWrong().includes(question), '这道题已不在错题本，请刷新列表。')
+    requireThat(byId.has(question), '原题暂时无法读取。')
+    const wrong = new Set(state.grades.filter(g => g.question === question && g.correct === 0).map(g => g.session))
+    const attempts = Object.values(state.sessions)
+      .filter(s => s.ids.includes(question) && reveal(s, question))
+      .sort((a, b) => b.started - a.started)
+      .map(s => ({
+        id: s.id, title: s.title, started: s.started,
+        number: s.ids.indexOf(question) + 1, wrong: wrong.has(s.id),
+      }))
+    const eligible = wrongOnly ? attempts.filter(item => item.wrong) : attempts
+    requireThat(eligible.length, '未找到已批阅的原答卷，请从学习记录核对。')
+    let selected = attempt ? eligible.find(a => a.id === attempt) : eligible[0]
+    requireThat(selected, '未找到这次作答。')
+    // Prefer the newest drawing over an empty retry. Older versions remain
+    // selectable even for very long histories. Avoid unbounded R2 reads.
+    if (!attempt && eligible.length > 1) {
+      const candidates = eligible.length > 20 ? [...eligible.slice(0, 19), eligible.at(-1)] : eligible
+      for (const item of candidates) {
+        if (await hasInk(item.id, question)) {
+          selected = item
+          break
+        }
+      }
+    }
+    const s = state.sessions[selected.id]
+    await source.prefetch([question])
+    const choice = s.answers[question] ?? ''
+    return {
+      id: s.id, title: s.title, mode: 'inkHistory', started: s.started, ended: s.ended,
+      pos: 0, serverNow: now(), questions: [explain(getQ(question), choice, s.method)],
+      answers: { [question]: choice }, marks: {}, reviewAttempts: attempts,
+    }
+  }
   async function search(params) {
     const query = String(params.q || '')
       .trim()
@@ -364,6 +401,7 @@ export function createStudy(source, state, change, now = Date.now, hasInk = asyn
     abandon,
     update,
     search,
+    inkHistory,
     subsets: (filters) => topicSubsets(source, filters),
     session: async (id) => {
       const s = await read(id)

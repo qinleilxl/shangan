@@ -5,8 +5,17 @@ const prefixFor = (record, id) => record.replace(/\.json\.gz$/, '') + '/ink/' + 
 
 // Ink is stored independently. Check for non-empty drawings before hiding a
 // blank attempt, including older objects written before metadata was available.
-export async function hasInk(bucket, record, id) {
+export async function hasInk(bucket, record, id, question) {
   const prefix = prefixFor(record, id)
+  if (question) {
+    const key = prefix + question + '.json'
+    const info = await bucket.head(key)
+    if (!info) return false
+    const flag = info.customMetadata?.hasInk
+    if (flag === '1' || flag === '0') return flag === '1'
+    const row = await bucket.get(key)
+    return !!row && (await row.json()).strokes.length > 0
+  }
   let cursor
   do {
     const page = await bucket.list({ prefix, cursor, include: ['customMetadata'] })

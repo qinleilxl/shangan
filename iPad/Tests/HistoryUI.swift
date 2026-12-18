@@ -8,6 +8,32 @@ import XCTest
   private var redo: XCUIElement { app.buttons["ink.redo"].firstMatch }
   private var optionD: XCUIElement { app.buttons["answer.option.D"].firstMatch }
   private var browse: XCUIElement { app.buttons["浏览与点选"].firstMatch }
+  func testReviewVersions() throws {
+    continueAfterFailure = false
+    app.launchEnvironment["HISTORY_VERSIONS"] = "1"
+    app.launch()
+    let history = app.buttons["ink.history"].firstMatch
+    XCTAssertTrue(history.waitForExistence(timeout: 12))
+    history.tap()
+    let previous = app.buttons["ink.attempt.previous"].firstMatch
+    XCTAssertTrue(previous.waitForExistence(timeout: 6), app.debugDescription)
+    previous.tap()
+    XCTAssertTrue(app.staticTexts["已保存 1 笔"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.staticTexts["我的答案 B"].exists)
+    // SwiftUI can leave the covered workspace in the accessibility tree.
+    // Try drawing on the sheet and verify the preview is still immutable.
+    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.65))
+    start.press(forDuration: 0.12, thenDragTo: start.withOffset(CGVector(dx: 170, dy: 0)))
+    XCTAssertTrue(app.staticTexts["已保存 1 笔"].exists)
+    XCTAssertFalse(undo.exists && undo.isHittable)
+    app.buttons["ink.versions"].firstMatch.tap()
+    app.buttons["ink.attempt.current"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["这次作答没有已保存的笔迹"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.staticTexts["我的答案 A"].exists)
+    app.buttons["返回"].firstMatch.tap()
+    XCTAssertTrue(history.waitForExistence(timeout: 6))
+    print("HISTORY read-only versions switched and returned")
+  }
   private var confirm: XCUIElement {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "确认")).firstMatch
   }
@@ -27,12 +53,21 @@ import XCTest
   }
 
   private func countInk(_ name: String, onOption: Bool = false) throws -> Int {
-    let shot = onOption ? optionD.screenshot() : app.screenshot()
+    // In landscape, the application snapshot can be placed in a clipped
+    // portrait bitmap. Use the oriented screen for full-page pixel checks.
+    let shot = onOption ? optionD.screenshot() : XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(screenshot: shot)
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
-    let image = try XCTUnwrap(shot.image.cgImage)
+    // cgImage alone discards UIImage's landscape orientation; normalize it
+    // before cropping so the palette cannot enter the writing-area sample.
+    let bitmap = shot.image
+    let formatOptions = UIGraphicsImageRendererFormat()
+    formatOptions.scale = bitmap.scale
+    let upright = UIGraphicsImageRenderer(size: bitmap.size, format: formatOptions)
+      .image { _ in bitmap.draw(at: .zero) }
+    let image = try XCTUnwrap(upright.cgImage)
     // Count only the row under test or the writing area, excluding the toolbar.
     let crop = try XCTUnwrap(
       onOption

@@ -119,7 +119,7 @@ async function dispatch(request, env) {
   }
   const result = await transact(bucket, record, async (state, change) => {
     if (method === 'POST' && path === '/api/import') return importGuest(source, state, change, body)
-    const s = createStudy(source, state, change, Date.now, (id) => hasInk(bucket, record, id))
+    const s = createStudy(source, state, change, Date.now, (id, question) => hasInk(bucket, record, id, question))
     return studyAction(s, method, path, q, body)
   })
   return json(result)

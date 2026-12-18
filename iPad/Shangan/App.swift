@@ -78,7 +78,19 @@ import UniformTypeIdentifiers
           }
         }
       }
-    }.environmentObject(app).environmentObject(pen)
+    }
+    .accessibilityHidden(app.inkReview != nil)
+    #if os(iOS)
+    .fullScreenCover(item: $app.inkReview) { request in
+      InkHistoryReader(request: request).environmentObject(app).environmentObject(pen)
+    }
+    #else
+    .sheet(item: $app.inkReview) { request in
+      InkHistoryReader(request: request).environmentObject(app).environmentObject(pen)
+        .frame(minWidth: 820, minHeight: 620)
+    }
+    #endif
+    .environmentObject(app).environmentObject(pen)
       .foregroundStyle(Palette.ink).tint(Palette.accent).preferredColorScheme(.light)
       .environment(\.locale, Locale(identifier: "zh_CN"))
       .onAppear {

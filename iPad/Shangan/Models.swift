@@ -120,6 +120,21 @@ struct Question: Decodable, Identifiable {
     return String(selected.sorted())
   }
 }
+struct InkAttempt: Decodable, Identifiable {
+  let id, title: String
+  let started: Double
+  let number: Int
+  let wrong: Bool
+  var date: String {
+    Date(timeIntervalSince1970: started / 1000).formatted(
+      .dateTime.year().month().day().hour().minute().second().locale(Locale(identifier: "zh_CN")))
+  }
+}
+struct InkReviewRequest: Identifiable {
+  let id = UUID()
+  let question: String
+  let attempt: String?
+}
 struct Exam: Decodable, Identifiable {
   let id, title, mode: String
   let started: Double
@@ -135,6 +150,7 @@ struct Exam: Decodable, Identifiable {
   var timing: Timing?
   var minutes: Int?
   var remainingMs, elapsedMs: Double?
+  var reviewAttempts: [InkAttempt]?
   var timed: Bool { (minutes ?? 0) > 0 || deadline != nil }
   var usesClock: Bool { timed && !finished }
   var question: Question { questions[pos] }

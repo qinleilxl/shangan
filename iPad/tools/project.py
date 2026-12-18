@@ -14,7 +14,7 @@ def add(name,kind,spec):
     return uid(name)
 def items(x):return '('+''.join(k+',' for k in x)+')'
 sources=[];resources=[];refs=[]
-for path in sorted([p.name for p in src.glob('*.swift')]+['Assets.xcassets','Resources/chongqing.webp','Resources/Offline.txt']):
+for path in sorted([p.name for p in src.glob('*.swift')]+['Assets.xcassets','Resources/chongqing.webp','Resources/Offline.txt','Resources/PrivacyInfo.xcprivacy']):
     swift=path.endswith('.swift')
     ext='sourcecode.swift' if swift else ('folder.assetcatalog' if path.endswith('xcassets') else 'file')
     ref=add(path,'PBXFileReference',f'lastKnownFileType = {ext}; path = {quote(path)}; sourceTree = "<group>";')
@@ -41,7 +41,7 @@ for kind in ('project','target'):
                 'GENERATE_INFOPLIST_FILE':'YES','INFOPLIST_KEY_CFBundleDisplayName':'上岸手记',
                 'INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES','INFOPLIST_FILE':'Shangan/Resources/Launch.plist',
                 'INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad':'UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown',
-                'PRODUCT_NAME':'Shangan','CODE_SIGN_STYLE':'Automatic','CURRENT_PROJECT_VERSION':'36','MARKETING_VERSION':'2.4.1',
+                'PRODUCT_NAME':'Shangan','CODE_SIGN_STYLE':'Automatic','CURRENT_PROJECT_VERSION':'37','MARKETING_VERSION':'2.4.2',
                 'SUPPORTED_PLATFORMS':'iphoneos iphonesimulator','TARGETED_DEVICE_FAMILY':'2','SUPPORTS_MACCATALYST':'NO',
                 'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks'}
         raw=' '.join(k+' = '+quote(v)+';' for k,v in settings.items())

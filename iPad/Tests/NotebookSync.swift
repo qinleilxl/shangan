@@ -13,6 +13,7 @@ struct CloudError: Error {
 }
 
 @MainActor final class Site {
+  var account: String? = "account-A"
   var snapshot = InkSnapshot()
   var getCount = 0
   var putCount = 0
@@ -75,6 +76,49 @@ struct CloudError: Error {
     let backup = stroke("backup")
     let first = stroke("first")
     let second = stroke("second")
+    do {
+      let site = Site()
+      let book = newBook(site, "versions")
+      await book.open()
+      book.change([first])
+      await book.save()
+      let confirmed = site.snapshot
+      site.offline = true
+      let again = newBook(site, "versions")
+      precondition(again.strokes == [first] && !again.hasUnsavedInk)
+      await again.open()
+      precondition(again.failed && again.strokes == [first])
+      site.offline = false
+      let preview = Notebook(site: site, id: "fixture", question: "versions", readOnly: true, directory: root)
+      await preview.open()
+      preview.change([])
+      await preview.save()
+      precondition(preview.strokes == [first] && site.putCount == 1)
+      site.snapshot = InkSnapshot()
+      await again.open()
+      precondition(again.conflict != nil && again.strokes == [first])
+      precondition(newBook(site, "versions").strokes == [first])
+      await preview.open()
+      precondition(preview.failed && preview.conflict == nil && preview.strokes == [first])
+      site.snapshot = InkSnapshot(revision: "restored", strokes: [backup])
+      await preview.open()
+      precondition(!preview.failed && preview.strokes == [backup] && site.putCount == 1)
+      precondition(newBook(site, "versions").strokes == [first])
+      let next = Notebook(site: site, id: "different", question: "versions", directory: root)
+      precondition(next.strokes.isEmpty)
+      site.account = "another"
+      precondition(newBook(site, "versions").strokes.isEmpty)
+      site.account = nil
+      precondition(newBook(site, "versions").strokes.isEmpty)
+      site.account = "account-A"
+      site.snapshot = InkSnapshot(revision: "cleared", strokes: [])
+      let cleared = newBook(site, "versions")
+      await cleared.open()
+      await cleared.save()
+      precondition(newBook(site, "versions").strokes.isEmpty && site.putCount == 1)
+      precondition(confirmed.strokes == [first])
+      print("Confirmed copy survives offline load and missing object, honors clear, separates accounts and attempts")
+    }
     do {
       let site = Site()
       let book = newBook(site, "same-content-revision")

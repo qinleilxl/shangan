@@ -1,6 +1,99 @@
 import Combine
 import SwiftUI
 
+// A preview never enters Study.present, moves the original cursor or owns a writer.
+struct InkHistoryReader: View {
+  @EnvironmentObject private var app: Study
+  @Environment(\.dismiss) private var dismiss
+  let request: InkReviewRequest
+  @State private var selected: String?
+  @State private var page: Exam?
+  @State private var notes: Notebook?
+  @State private var error: String?
+  @State private var loading = true
+  @State private var versions = false
+  @State private var reload = UUID()
+
+  private var attempts: [InkAttempt] { page?.reviewAttempts ?? [] }
+  private var current: InkAttempt? { attempts.first { $0.id == page?.id } }
+  private func load() async {
+    loading = true
+    error = nil
+    let target = selected ?? request.attempt
+    do {
+      let result = try await app.historyPage(request.question, attempt: target)
+      try Task.checkCancellation()
+      guard app.inkReview?.id == request.id else { return }
+      let book = Notebook(site: app.site, id: result.id, question: request.question, readOnly: true)
+      notes = book
+      page = result
+      loading = false
+      if request.attempt != nil && selected == nil { versions = true }
+    } catch {
+      if !Task.isCancelled { self.error = error.localizedDescription; loading = false }
+    }
+  }
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 12) {
+        IconAction(title: "返回", symbol: "ink-ChevronLeft") { dismiss() }
+        VStack(alignment: .leading, spacing: 2) {
+          Text(current?.title.cleanTitle ?? "原始作答").font(.headline).lineLimit(1)
+          if let current {
+            Text("\(current.date) · 第 \(current.number) 题 · 只读").font(.caption)
+              .foregroundStyle(Palette.soft).lineLimit(1).minimumScaleFactor(0.75)
+          }
+        }
+        Spacer()
+        Button("历史笔迹（\(attempts.count)）") { versions = true }
+          .disabled(loading || attempts.isEmpty)
+          .accessibilityIdentifier("ink.versions")
+          .popover(isPresented: $versions) {
+            ScrollView {
+              VStack(alignment: .leading, spacing: 0) {
+                Text("选择作答记录").font(.headline).padding(.bottom, 10)
+                ForEach(attempts) { item in
+                  Divider()
+                  Button {
+                    versions = false
+                    if item.id != page?.id || error != nil {
+                      selected = item.id
+                      reload = UUID()
+                    }
+                  } label: {
+                    HStack {
+                      VStack(alignment: .leading, spacing: 4) {
+                        Text(item.date).font(.body.monospacedDigit())
+                        Text(item.title.cleanTitle + " · 第 \(item.number) 题" + (item.wrong ? " · 答错" : ""))
+                          .font(.caption).foregroundStyle(Palette.soft).lineLimit(2)
+                      }
+                      Spacer()
+                      if page?.id == item.id { StudyIcon("ink-Check").foregroundStyle(Palette.accent) }
+                    }.padding(.vertical, 12).contentShape(Rectangle())
+                  }.buttonStyle(.plain).accessibilityIdentifier("ink.attempt." + item.id)
+                }
+              }.padding(18)
+            }.frame(width: 332, height: min(440, 74 + 78 * CGFloat(attempts.count)))
+              .presentationCompactAdaptation(.popover)
+          }
+      }.padding(.horizontal, 14).frame(height: 60)
+      Divider()
+      if loading {
+        StationeryState("正在读取原答卷…", loading: true)
+      } else if let error {
+        VStack(spacing: 16) {
+          Text(error).foregroundStyle(Palette.bad)
+          Button("重试") { reload = UUID() }.buttonStyle(Action())
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else if let page, let notes {
+        Workspace(exam: page).environmentObject(notes).id(page.id)
+      }
+    }
+    .background(.white).foregroundStyle(Palette.ink).tint(Palette.accent)
+    .preferredColorScheme(.light).task(id: reload) { await load() }
+  }
+}
+
 struct Workspace: View {
   @Environment(\.scenePhase) private var phase
   @EnvironmentObject var app: Study
@@ -35,16 +128,31 @@ struct Workspace: View {
   var body: some View {
     GeometryReader { screen in
       VStack(spacing: 0) {
-        header(screen.size.width)
-        Divider()
-        BrushShelf(available: screen.size.width)
+        if notes.readOnly {
+          HStack(spacing: 12) {
+            let answer = exam.answers[q.id] ?? ""
+            Text("我的答案 " + (answer.isEmpty ? "未作答" : answer))
+              .lineLimit(1)
+            Spacer()
+            if notes.failed {
+              Text(notes.status).foregroundStyle(Palette.bad)
+              Button("重试") { Task { await notes.open() } }
+            } else if notes.status == "草稿已同步" {
+              Text(notes.strokes.isEmpty ? "这次作答没有已保存的笔迹" : "已保存 \(notes.strokes.count) 笔")
+            } else { Text(notes.status) }
+          }.font(.subheadline).padding(.horizontal, 20).frame(minHeight: 42).background(Palette.wash)
+        } else {
+          header(screen.size.width)
+          Divider()
+          BrushShelf(available: screen.size.width)
+        }
         Divider()
         GeometryReader { geo in
           ScrollView {
             sheet(geo.size)
           }.id(q.id)
             .scrollDismissesKeyboard(.interactively)
-            .scrollDisabled(pen.finger && pen.enabled)
+            .scrollDisabled(!notes.readOnly && pen.finger && pen.enabled)
         }
       }
     }
@@ -204,6 +312,11 @@ struct Workspace: View {
               in: .whitespacesAndNewlines
             ).isEmpty)
       }
+      if !app.localPractice && (exam.finished || q.answer != nil) {
+        Button("历史笔迹") { app.showInkHistory(q.id, attempt: exam.id) }
+          .font(.subheadline.weight(.medium)).fixedSize().frame(minHeight: 44)
+          .accessibilityIdentifier("ink.history").disabled(app.busy)
+      }
       Button(exam.finished ? "报告" : "交卷") {
         if exam.finished { app.reporting = true } else { askSubmit = true }
       }.buttonStyle(
@@ -308,7 +421,7 @@ struct Workspace: View {
       Reading(html: q.stem) { loaded("stem") }.padding(.vertical, 8).inkAnchor("stem")
       if q.essay {
         Text("我的作答").font(.headline)
-        if exam.finished || q.answer != nil {
+        if notes.readOnly || exam.finished || q.answer != nil {
           Text(exam.answers[q.id] ?? "未作答").textSelection(.enabled)
         } else {
           TextEditor(text: Binding(get: { app.essayText }, set: app.editEssay)).disabled(
@@ -333,7 +446,7 @@ struct Workspace: View {
   }
 
   private var canChoose: Bool {
-    !q.essay && !exam.finished && q.answer == nil && !app.busy && !app.isConfirming(q.id)
+    !notes.readOnly && !q.essay && !exam.finished && q.answer == nil && !app.busy && !app.isConfirming(q.id)
       && app.syncConflict?.number != exam.pos + 1 && left != 0 && !(pen.finger && pen.enabled)
   }
   private func chooseOption(_ letter: String) {

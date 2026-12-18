@@ -24,7 +24,7 @@ struct WritingSurface: ViewModifier {
             NativeCanvas(
               planes: planes,
               layout: PaperLayout(size: p.size, blocks: anchors.mapValues { p[$0] }),
-              notes: notes, pen: pen, enabled: pen.enabled && notes.ready,
+              notes: notes, pen: pen, enabled: !notes.readOnly && pen.enabled && notes.ready,
               finger: pen.finger, choose: choose
             ).allowsHitTesting(false).accessibilityHidden(true)
           }
@@ -489,7 +489,7 @@ extension CAShapeLayer {
         pressedOption = page.layout.option(at: touch.preciseLocation(in: self))
         return pressedOption != nil
       }
-      guard page.notes.ready else { return false }
+      guard page.notes.ready, !page.notes.readOnly else { return false }
       // Preserve native text editing gestures in an essay answer field.
       var origin = touch.view
       while let view = origin, view !== recognizer.view {
