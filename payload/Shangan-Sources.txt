@@ -1,0 +1,134 @@
+上岸手记 · 题库来源与使用说明
+
+题库版本 cc907d26ce
+
+题干、选项、材料、答案、解析、配图和整理成果的权利归原作者、原出版方、来源机构及相应整理者。仅供个人学习备考，请保留来源标注，未经授权请勿商用或再次分发。第三方参考作答不代表官方答案。
+
+本项目负责整理可导入文件、编排索引、校验和适配离线阅读。下列项目和原始来源方保留各自权利。
+
+ERRRC/kaogong-shuati
+基础试卷、试题、分类索引、材料和配图，题库内容来自粉笔等来源方。
+https://github.com/ERRRC/kaogong-shuati/tree/12cf8e73be8fd18f615782e7a5748b0ca7f39ce2
+
+ERRRC/xingcezhenti
+近期行测题目与答案核对、题图和公式。整理、编排及配图本地化 © 2026 ERRRC。
+https://github.com/ERRRC/xingcezhenti/tree/3016728e6f8e07e335904b849435f2f116893e48
+
+czywork/xingceshuati
+历史行测配图与公式补充。该项目注明上游为 ERRRC/xingcezhenti。
+https://github.com/czywork/xingceshuati/tree/e5b6000d88016d7cc84043ecb3e05f01fdf6fd31
+
+ProfessorZhi/gwy-zhenti
+部分地区行测卷、申论材料与参考作答。按原卷标注保留粉笔等来源信息，详见逐卷索引。
+https://github.com/ProfessorZhi/gwy-zhenti/tree/9ebfb7ca9ec8473391445bde3758945d8b3337a8
+
+爱真题
+2027 年国考和浙江省考行测回忆卷、材料和配图。各卷原文链接见逐卷来源表。
+https://www.aipta.com/zt/gk/
+
+夜雨聆风学习网
+2027 国考参考答案，按本卷选项顺序核对。不同版本有出入，仅供练习。
+https://www.yeyulingfeng.com/wendang/91847921.html
+
+上岸君学长（新浪）
+2027 浙江行测回忆版参考答案。按同题匹配其他卷，末题由整理者按材料计算。
+https://www.sina.cn/news/detail/5373241382410437.html
+
+爱真题 · 2027 广东申论
+行政执法卷和公安卷的主观题、给定材料和各卷第 1 题参考作答。
+https://www.aipta.com/tag/2027guangdongshengkaoshenlunzhenti.html
+
+宏关原创教研（夜雨聆风转载）
+2027 广东申论二的给定材料、题目与参考作答。参考作答仅供复盘。
+https://www.yeyulingfeng.com/a/1824899.html
+
+2027 年行测的原题号、答案依据及待核题见 Shangan-2027-Review.csv。5 个存疑题次仍按所列参考答案判分，13 个隔离题位未计入练习。
+副省级第 104 题和行政执法第 99 题的另一份参考答案见 https://www.yeyulingfeng.com/wendang/91850791.html
+浙江三卷第 40 题的历法规则补充依据见 https://www.ahhy.gov.cn/zfxxgk/public/24901/53301856.html
+
+2027 申论核对表见 Shangan-2027-Shenlun.csv。国考与浙江 24 道回忆题仅供审题，见 Shangan-2027-Prompts.md，未计入试卷。广东三卷共 5 道题附参考作答，审题提示由上岸手记整理。
+
+部分题图和公式按原题链接从 fb.fenbike.cn、fb.fbstatic.cn 补齐。
+
+逐卷对照请查阅 Shangan-Papers.csv。索引记录基础试卷与能够按卷核对的补充资料。共用题图、本地化公式和交叉核验按项目列出。某卷缺少独立链接时，保留所在仓库的固定版本与题库卷号。
+
+ProfessorZhi/gwy-zhenti 的来源说明
+https://github.com/ProfessorZhi/gwy-zhenti/blob/9ebfb7ca9ec8473391445bde3758945d8b3337a8/docs/SOURCES.md
+
+ERRRC/kaogong-shuati 数据来源说明（上游 README 原文）
+> ⚠️ **版权与合规**：题库数据（`tiku.db` / `materials.db` 及题目配图）版权归粉笔等来源方，已获来源方授权随本仓库分发，**仅供个人学习备考，请勿商用或二次分发**。数据采集工具不随本仓库分发。`tiku.db` 因超过 GitHub 单文件 100MB 限制被切成 `tiku.db.part-*` 分卷，克隆后运行 `node tools/reassemble-tiku.mjs` 一次即可还原（脚本自带 MD5 自校验）。
+
+ERRRC/kaogong-shuati 软件许可（适用于该项目代码）
+MIT License
+
+Copyright (c) 2026 ERRRC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+ERRRC/xingcezhenti 使用条款（上游 LICENSE 原文）
+行测真题库 使用条款（禁止商业使用）
+Terms of Use — Non-Commercial Only
+
+Copyright © 2026 ERRRC（整理、编排与配图本地化部分）
+题库内容（题干、选项、答案、官方解析）版权归原出版方/来源方所有。
+
+────────────────────────────────────────
+一、允许的使用
+────────────────────────────────────────
+
+1. 个人下载、离线阅读、自行练习、做笔记与个人复习。
+2. 在注明来源（ERRRC/xingcezhenti）的前提下，为学习交流少量引用题目。
+
+────────────────────────────────────────
+二、禁止的使用（须事先取得书面授权）
+────────────────────────────────────────
+
+1. 任何形式的商业使用，包括但不限于：售卖题库或整理版、付费社群/课程配套资料、
+   引流变现、广告变现、打包进付费产品或服务。
+2. 二次分发，包括但不限于：转载、镜像、上传网盘或资源站、整库搬运到其他平台或仓库。
+3. 批量抓取本仓库内容用于训练商业模型，或用于构建商业题库产品。
+4. 删除、遮挡或篡改本声明及来源标注。
+
+────────────────────────────────────────
+三、免责
+────────────────────────────────────────
+
+本库为民间整理的真题副本，仅供备考学习。不保证题目、答案与解析的绝对准确，
+不对因使用本库内容产生的任何后果承担责任。
+
+────────────────────────────────────────
+四、终止
+────────────────────────────────────────
+
+违反上述任一条款，授权立即自动终止，须停止使用并删除全部副本。
+
+本条款适用于本仓库当前及历史版本的全部内容。如需商用授权，请联系仓库所有者。
+
+────────────────────────────────────────
+Summary (English)
+────────────────────────────────────────
+
+Personal, non-commercial study use only. Redistribution, mirroring, selling, or any
+commercial use of this repository or its contents is prohibited without prior written
+permission. The copyright of the original questions remains with their respective owners.
+
+
+上岸手记 · 题库使用指南
+https://github.com/qinleilxl/shangan/blob/main/docs/BANK.md

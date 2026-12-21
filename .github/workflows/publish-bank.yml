@@ -1,0 +1,42 @@
+name: Publish verified question bank cc907d26ce
+on:
+  push:
+    branches: [publish/bank-2027-cc907d26ce]
+permissions:
+  contents: write
+concurrency: shangan-bank-cc907d26ce
+jobs:
+  publish:
+    if: github.repository == 'qinleilxl/shangan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the release inputs
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=10 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          git cat-file -e d3f9a08f23a5cec706df49afb1fa3200092611e8^{commit}
+      - name: Verify the previous release and rebuild the portable bank
+        run: |
+          set -euo pipefail
+          mkdir -p previous data/offline
+          for file in Shangan.bank Shangan-Web.zip ShanganPad-1.2.5.apk; do
+            curl -fsSL --retry 4 -o "previous/$file" "https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/$file"
+          done
+          sha256sum --check before.sha256
+          zstd -d --long=29 --patch-from=previous/Shangan.bank changes.zst -o payload/Shangan.bank
+          cp previous/Shangan-Web.zip previous/ShanganPad-1.2.5.apk payload/
+          sha256sum --check after.sha256
+          ln payload/Shangan.bank data/offline/Shangan.bank
+          node scripts/verify-bank.mjs
+      - name: Publish the verified assets without replacing the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create bank-2027-cc907d26ce payload/* --repo "$GITHUB_REPOSITORY" \
+            --target d3f9a08f23a5cec706df49afb1fa3200092611e8 --latest \
+            --title "上岸手记 · 2027 年行测与申论题库（cc907d26ce）" --notes-file notes.md
