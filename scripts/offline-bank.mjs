@@ -3,13 +3,14 @@ import { readFile, mkdir, open, rename } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import attribution from './bank-credits.json' with { type: 'json' }
+import { creditsFor } from './bank-credits.mjs'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const base = 'data/site-seed/'
 const target = 'data/offline/Shangan.bank'
 await mkdir('data/offline', { recursive: true })
 const meta = JSON.parse(gunzipSync(await readFile(base + 'bank/index.gz')))
+const attribution = creditsFor(meta.papers)
 const entries = ['bank/index.gz']
 for (const part of new Set(meta.frames.map((f) => f[0]))) entries.push('bank/papers-' + part + '.bin')
 for (let n = 0; n < meta.searches; n++) entries.push('bank/search-' + n + '.gz')

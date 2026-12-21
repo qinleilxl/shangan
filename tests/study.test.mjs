@@ -13,6 +13,72 @@ const check = (name, fn) =>
     return fn(s, (ms) => (time += ms))
   })
 test.after(() => source?.bank.close())
+if (source?.byPaper.has('sl27-gd2') || existsSync('data/shenlun-2027/edition.json')) {
+  check('2027 广东申论按原卷关联材料，保存后可续写，交卷前隐藏参考作答', (s) => {
+    const items = [
+      ['sl27-gd2', 7, 3, '珠宝产业'],
+      ['sl27-gdzf', 3, 1, '预付式消费'],
+      ['sl27-gdga', 3, 1, '绿美'],
+    ]
+    for (const [id, materials, refs, term] of items) {
+      const meta = source.byPaper.get(id)
+      assert.deepEqual([meta.region, meta.subject, meta.year, meta.minutes], ['广东', '申论', 2027, 150])
+      const run = s.start({ mode: 'paper', paper: id })
+      assert.equal(run.questions.length, 3)
+      assert.equal(run.questions[0].stem.includes(term), true)
+      for (const q of run.questions) {
+        assert.equal(q.kind, 'essay')
+        assert.equal(q.material.match(/<strong>材料\d+<\/strong>/g).length, materials)
+        assert.doesNotMatch(q.material, /扫码|参考答案|添加客服|【思路点拨】|审题提示/)
+        assert(!('answer' in q) && !('analysis' in q))
+      }
+      const text = '复核原题和材料。'.repeat(18)
+      s.update({ id: run.id, pos: 0, choice: text })
+      assert.equal(s.session(run.id).answers[run.ids[0]], text)
+      const done = s.finish(run.id)
+      assert.equal(done.questions.filter((q) => q.answer?.includes('非官方参考作答')).length, refs)
+      assert(done.questions.every((q) => q.analysis.includes('审题提示')))
+      assert.equal(s.home().graded, 0)
+    }
+  })
+}
+if (existsSync('data/xingce-2027/edition.json')) {
+  check('2027 年行测六卷保留原题号，缺题不计分，同题跨卷判分一致', (s) => {
+    const counts = { fs: 135, ds: 130, zf: 130, za: 120, zb: 115, zc: 110 }
+    const missing = { zf: [84], za: [41, 88, 100, 102], zb: [41, 83, 95, 97], zc: [41, 78, 90, 92] }
+    const answers = new Map()
+    let warnings = 0
+    for (const [code, total] of Object.entries(counts)) {
+      const paper = 'xc27-' + code
+      const meta = source.byPaper.get(paper)
+      assert.deepEqual([meta.subject, meta.year, meta.originalCount], ['行测', 2027, total])
+      const run = s.start({ mode: 'paper', paper })
+      const expected = Array.from({ length: total }, (_, i) => i + 1).filter((n) => !missing[code]?.includes(n))
+      assert.deepEqual(run.questions.map((q) => q.originalNum), expected)
+      assert.equal(run.objective, expected.length)
+      assert.equal(new Set(run.questions.map((q) => q.topic)).size, 6)
+      for (const current of run.questions) {
+        assert(!('answer' in current) && !('analysis' in current))
+        const q = source.getQ(current.id)
+        assert.equal(q.options.length, 4)
+        assert.match(q.answer, /^[A-D]$/)
+        assert.doesNotMatch([q.stem, q.material, ...q.options].join(''), /https?:|§|<!--|【答案】/)
+        if (q.topic === '资料分析') assert(q.material && q.materialId)
+        if (q.analysis.includes('答案存疑')) warnings++
+        if (answers.has(q.qid)) assert.equal(answers.get(q.qid), q.answer)
+        answers.set(q.qid, q.answer)
+      }
+      s.update({ id: run.id, pos: 0, choice: source.getQ(run.ids[0]).answer })
+      assert.equal(s.finish(run.id).correct, 1)
+    }
+    assert.equal(answers.size, 380)
+    assert.equal(warnings, 5)
+    assert.match(source.getQ('xc27-zf-85').stem, /<img src="\/tarzan-img\/xc27-/)
+    assert.equal(source.getQ('xc27-za-42').material, '')
+    assert.equal(source.getQ('xc27-ds-71').answer, 'D')
+    assert.equal(source.getQ('xc27-fs-32').answer, 'C')
+  })
+}
 check('重庆市考近五年原卷可查，2026 年模考试题不带答案和解析', (s, tick) => {
   for (let year = 2022; year <= 2026; year++) {
     const p = s.papers.find(

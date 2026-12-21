@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import credits from './bank-credits.json' with { type: 'json' }
+import { gunzipSync } from 'node:zlib'
+import { creditsFor } from './bank-credits.mjs'
 
 const file = fileURLToPath(new URL('../data/offline/Shangan.bank', import.meta.url))
 
@@ -15,7 +16,6 @@ async function verify() {
     if (
       format !== 'shangan-1' ||
       size !== (await stream.stat()).size ||
-      JSON.stringify(attribution) !== JSON.stringify(credits) ||
       !directory['bank/index.gz'] ||
       !directory['media/index.bin'] ||
       createHash('sha256').update(JSON.stringify(directory)).digest('hex').slice(0, 10) !== revision
@@ -32,6 +32,10 @@ async function verify() {
       const data = await stream.read(section, 0, length, position)
       if (data.bytesRead !== length || createHash('sha256').update(section).digest('hex') !== hash)
         throw Error('校验失败 ' + name)
+      if (name === 'bank/index.gz') {
+        const expected = creditsFor(JSON.parse(gunzipSync(section)).papers)
+        if (JSON.stringify(attribution) !== JSON.stringify(expected)) throw Error('题库来源信息不匹配。')
+      }
       sha.update(section)
       offset += length
     }

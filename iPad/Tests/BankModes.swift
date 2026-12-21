@@ -64,7 +64,44 @@ private struct BankCheck {
     let value = try await site.browser.evaluateJavaScript("window.requests")
     return value as? [String] ?? ["missing request log"]
   }
+  struct Edition: Decodable {
+    let revision: String
+    let count, papers: Int
+  }
+  struct Saved: Codable {
+    let session, question, first, retry: String
+    let original, earlier, latest: InkSnapshot
+    let recent: Int
+  }
+  func verify(_ state: Saved, _ edition: Edition) async throws {
+    let home: Home = try await site.request("/api/home")
+    let papers: [Paper] = try await site.request("/api/papers")
+    try check(home.offline?.revision == edition.revision && home.offline?.count == edition.count &&
+              papers.count == edition.papers, "Wrong bank after update")
+    let exam: Exam = try await site.request(Service.path("/api/session", ["id": state.session]))
+    let q = state.question
+    try check(home.recent.count == state.recent && home.stars.contains(q) && exam.question.id == q &&
+              exam.answers[q] == "A" && exam.marks[q] == true, "Lost practice state")
+    for (id, expected) in [(state.session, state.original), (state.first, state.earlier), (state.retry, state.latest)] {
+      let actual: InkSnapshot = try await site.request(Service.path("/api/ink", ["id": id, "question": q]))
+      try check(actual == expected && !actual.strokes.isEmpty, "Ink changed for attempt " + id)
+    }
+    let older = try await Study(site: site).historyPage(q, attempt: state.first)
+    try check(older.id == state.first && older.reviewAttempts?.count == 2, "Lost wrong-answer history")
+    try check(try await calls().isEmpty, "Unexpected network access while checking update")
+  }
   func run() async throws {
+    let editions = try JSONDecoder().decode([Edition].self, from: Data(contentsOf:
+      URL.documentsDirectory.appendingPathComponent("editions.json")))
+    let savedFile = URL.documentsDirectory.appendingPathComponent("saved.json")
+    if FileManager.default.fileExists(atPath: savedFile.path) {
+      let state = try JSONDecoder().decode(Saved.self, from: Data(contentsOf: savedFile))
+      try network("blocked")
+      site.start()
+      try await ready()
+      try await verify(state, editions[1])
+      return
+    }
     let file = URL.documentsDirectory.appendingPathComponent("Shangan.bank")
     let broken = URL.documentsDirectory.appendingPathComponent("bad.bank")
     try Data(repeating: 0, count: 16385).write(to: broken)
@@ -78,7 +115,8 @@ private struct BankCheck {
     let home: Home = try await site.request("/api/home")
     try check(home.offline?.kind == "pack" && home.offline?.revision != nil, "Import")
     let papers: [Paper] = try await site.request("/api/papers")
-    try check(papers.count == 2439 && home.offline?.count == 95918, "Full bank size")
+    try check(papers.count == editions[0].papers && home.offline?.count == editions[0].count &&
+              home.offline?.revision == editions[0].revision, "Full bank size")
     let session: Exam = try await site.request("/api/start", body: ["mode": "review", "ids": ["47-515"]])
     let q = session.question.id
     let _: Change = try await site.request("/api/update", body: [
@@ -158,5 +196,15 @@ private struct BankCheck {
     try check(retainedInk.strokes == [different], "Different retry ink retained")
     let summary: Home = try await site.request("/api/home")
     try check(summary.recent.count == after.recent.count + 2, "No phantom history entries")
+    let earlier: InkSnapshot = try await site.request(Service.path("/api/ink", ["id": first.id, "question": q]))
+    let state = Saved(session: session.id, question: q, first: first.id, retry: retry.id,
+                      original: saved, earlier: earlier, latest: retainedInk, recent: summary.recent.count)
+    let current = URL.documentsDirectory.appendingPathComponent("Current.bank")
+    for _ in 0..<2 {
+      try await site.importBank(current)
+      try await ready()
+      try await verify(state, editions[1])
+    }
+    try JSONEncoder().encode(state).write(to: savedFile, options: .atomic)
   }
 }

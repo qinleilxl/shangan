@@ -229,7 +229,9 @@ import SwiftUI
     _ = try decoder.decode(Home.self, from: Data(contentsOf: source.appending(path: "home.json")))
     let papers = try decoder.decode(
       [Paper].self, from: Data(contentsOf: source.appending(path: "papers.json")))
-    precondition(papers.count == 2439)
+    let added = papers.filter { $0.id.hasPrefix("xc27-") }
+    precondition(papers.count - added.count == 2439)
+    precondition(added.isEmpty || (added.count == 6 && added.map(\.count).reduce(0, +) == 727))
     let fresh = try decoder.decode(
       Exam.self, from: Data(contentsOf: source.appending(path: "exam.json")))
     precondition(fresh.questions.count == 120 && fresh.questions.allSatisfy { $0.answer == nil })

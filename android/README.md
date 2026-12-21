@@ -1,6 +1,6 @@
 # 上岸手记 · Android 平板
 
-**[下载完整离线题库](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan.bank)** · [导入、更新与来源说明](../docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan-Papers.csv)
+**[下载完整离线题库](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan.bank)** · [导入、更新与来源说明](../docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-Papers.csv)
 
 **[下载 Android 平板版 1.2.5](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/ShanganPad-1.2.5.apk)** · [版本说明与 SHA-256 校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.5)
 

@@ -17,6 +17,8 @@ from audit import audit, stated_answers
 import supplement
 import essay_archive
 import extra_papers
+import xingce_2027
+import shenlun_2027
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
 FORMULAS = DATA / 'xingce' / '90-图片' / '公式图'
@@ -360,6 +362,8 @@ def build():
         out.executemany('INSERT INTO questions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', items)
     essay_archive.add(out)
     extra_papers.add(out)
+    xingce_2027.add(out)
+    shenlun_2027.add(out)
     out.executescript('''
         CREATE INDEX papers_filter ON papers(subject,region,year);
         CREATE INDEX questions_topic ON questions(topic,subtopic,paper);

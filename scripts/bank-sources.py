@@ -11,6 +11,8 @@ from urllib.parse import quote
 import essay_archive
 import extra_papers
 import supplement
+import xingce_2027
+import shenlun_2027
 
 root = Path(__file__).resolve().parents[1]
 data = root / 'data'
@@ -24,10 +26,17 @@ with (output / 'Shangan.bank').open('rb') as f:
         raise ValueError('题库索引校验失败')
     catalogue = json.loads(gzip.decompress(raw))
 credit = header['attribution']
-if credit != json.loads((root / 'scripts/bank-credits.json').read_text(encoding='utf8')):
+expected = json.loads((root / 'scripts/bank-credits.json').read_text(encoding='utf8'))
+has_2027 = any(p['id'].startswith(xingce_2027.PREFIX) for p in catalogue['papers'])
+if has_2027:
+    expected['sources'].extend(json.loads((root / 'scripts/xingce-2027-credits.json').read_text(encoding='utf8')))
+has_essays = any(p['id'].startswith(shenlun_2027.PREFIX) for p in catalogue['papers'])
+if has_essays:
+    expected['sources'].extend(json.loads((root / 'scripts/shenlun-2027-credits.json').read_text(encoding='utf8')))
+if credit != expected:
     raise ValueError('题库的来源信息与当前构建不一致')
 sources = credit['sources']
-base, recent, earlier, extra = sources
+base, recent, earlier, extra = sources[:4]
 for source, commit in zip(sources, ['SOURCE', 'XINGCE', 'EARLIER', 'COMMIT']):
     config = 'supplement.py' if commit == 'COMMIT' else 'setup.py'
     settings = (root / 'scripts' / config).read_text(encoding='utf8')
@@ -85,6 +94,14 @@ for name, (_, _, title) in extra_papers.SOURCES.items():
 rows = []
 for paper in catalogue['papers']:
     pid = paper['id']
+    if pid.startswith(shenlun_2027.PREFIX):
+        rows.append([pid, paper['year'], paper['region'], paper['subject'], paper['title'],
+                     paper['count'], *shenlun_2027.sources(pid)])
+        continue
+    if pid.startswith(xingce_2027.PREFIX):
+        rows.append([pid, paper['year'], paper['region'], paper['subject'], paper['title'],
+                     paper['count'], *xingce_2027.sources(pid)])
+        continue
     more = supplementary.get(pid)
     if pid not in ids and not more:
         raise ValueError('缺少试卷来源 ' + pid)
@@ -108,6 +125,20 @@ parts = ['上岸手记 · 题库来源与使用说明', '题库版本 ' + header
          '本项目负责整理可导入文件、编排索引、校验和适配离线阅读。下列项目和原始来源方保留各自权利。']
 for item in sources:
     parts.append(item['name']+'\n'+item['contribution']+'\n'+item['url'])
+if has_2027:
+    review = (xingce_2027.CACHE / 'review.csv').read_bytes()
+    if xingce_2027.digest(review) != xingce_2027.REVIEW:
+        raise ValueError('2027 行测逐题核对表校验失败')
+    (output / 'Shangan-2027-Review.csv').write_bytes(review)
+    parts.append('2027 年行测的原题号、答案依据及待核题见 Shangan-2027-Review.csv。'
+                 '5 个存疑题次仍按所列参考答案判分，13 个隔离题位未计入练习。\n'
+                 '副省级第 104 题和行政执法第 99 题的另一份参考答案见 https://www.yeyulingfeng.com/wendang/91850791.html\n'
+                 '浙江三卷第 40 题的历法规则补充依据见 https://www.ahhy.gov.cn/zfxxgk/public/24901/53301856.html')
+if has_essays:
+    (output / 'Shangan-2027-Shenlun.csv').write_bytes(shenlun_2027.checked('review.csv'))
+    (output / 'Shangan-2027-Prompts.md').write_bytes(shenlun_2027.checked('prompts.md'))
+    parts.append('2027 申论核对表见 Shangan-2027-Shenlun.csv。国考与浙江 24 道回忆题仅供审题，'
+                 '见 Shangan-2027-Prompts.md，未计入试卷。广东三卷共 5 道题附参考作答，审题提示由上岸手记整理。')
 parts.extend([credit['images'], '逐卷对照请查阅 Shangan-Papers.csv。索引记录基础试卷与能够按卷核对的补充资料。共用题图、本地化公式和交叉核验按项目列出。某卷缺少独立链接时，保留所在仓库的固定版本与题库卷号。',
               'ProfessorZhi/gwy-zhenti 的来源说明\n'+extra['url'].replace('/tree/','/blob/')+'/docs/SOURCES.md',
               'ERRRC/kaogong-shuati 数据来源说明（上游 README 原文）\n'+next(line for line in (data/'original-README.md').read_text(encoding='utf8').splitlines() if '版权与合规' in line),

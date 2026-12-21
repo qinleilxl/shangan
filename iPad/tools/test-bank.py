@@ -14,8 +14,9 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 src = root / 'iPad/Shangan'
 bank = root / 'data/offline/Shangan.bank'
-if len(sys.argv) != 2:
-    sys.exit('Usage: python3 iPad/tools/test-bank.py <booted iPad simulator UDID>')
+if len(sys.argv) not in (2, 3):
+    sys.exit('Usage: python3 iPad/tools/test-bank.py <booted iPad simulator UDID> [previous.bank]')
+previous = Path(sys.argv[2]) if len(sys.argv) == 3 else bank
 device = str(uuid.UUID(sys.argv[1])).upper()
 bundle = 'com.qinleilxl.shangan.bankcheck.x' + uuid.uuid4().hex
 os.environ.setdefault('DEVELOPER_DIR', '/Applications/Xcode.app/Contents/Developer')
@@ -25,12 +26,22 @@ def sim(action, *args):
     return subprocess.check_output(['xcrun', 'simctl', action, device, *args], text=True).strip()
 
 
+def catalogue(path):
+    with path.open('rb') as f:
+        header = json.loads(f.readline(16384))
+        offset, size, _ = header['directory']['bank/index.gz']
+        f.seek(offset)
+        return header['revision'], json.loads(gzip.decompress(f.read(size)))
+
+
+def stats(path):
+    version, meta = catalogue(path)
+    return dict(revision=version, count=meta['size'], papers=len(meta['papers']))
+
+
 def fixture():
     # Keep the same question ID but change its text so a stale local source cannot pass.
-    with bank.open('rb') as f:
-        offset, size, _ = json.loads(f.readline(16384))['directory']['bank/index.gz']
-        f.seek(offset)
-        meta = json.loads(gzip.decompress(f.read(size)))
+    _, meta = catalogue(previous)
     for paper, fields in meta['blocks']:
         for i in range(0, len(fields), 6):
             if fields[i] != '47-515':
@@ -64,17 +75,27 @@ with tempfile.TemporaryDirectory(prefix='shangan-bank-test-') as tmp:
         docs = Path(sim('get_app_container', bundle, 'data')) / 'Documents'
         docs.mkdir(exist_ok=True)
         (docs / 'fixture.json').write_text(fixture())
-        shutil.copyfile(bank, docs / 'Shangan.bank')
-        sim('launch', bundle)
+        editions = [stats(previous), stats(bank)]
+        if previous != bank:
+            assert editions[0]['revision'] != editions[1]['revision']
+        print('iPad fixture', editions, flush=True)
+        (docs / 'editions.json').write_text(json.dumps(editions))
+        shutil.copyfile(previous, docs / 'Shangan.bank')
+        shutil.copyfile(bank, docs / 'Current.bank')
         result = docs / 'result.txt'
-        for _ in range(150):
-            time.sleep(1)
-            if result.exists():
-                if result.read_text() != 'PASS':
-                    sys.exit(result.read_text())
-                print('PASS iPad import, guest, cloud isolation, rollback, reinstall, 403, answer, star, mark and ink')
-                break
-        else:
-            sys.exit('No simulator result within 150 seconds')
+        for phase in ('import, mock cloud isolation, rollback, 403, upgrade, same-file reimport',
+                      'cold restart, answers, marks, stars and separate original and retry ink'):
+            sim('launch', bundle)
+            for _ in range(150):
+                time.sleep(1)
+                if result.exists():
+                    if result.read_text() != 'PASS':
+                        sys.exit(result.read_text())
+                    print('PASS iPad', phase, flush=True)
+                    sim('terminate', bundle)
+                    result.unlink()
+                    break
+            else:
+                sys.exit('No simulator result within 150 seconds')
     finally:
         sim('uninstall', bundle)

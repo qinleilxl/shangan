@@ -109,6 +109,7 @@ if (process.argv.includes('--serve')) {
     }
   }).listen(4399, '127.0.0.1', () => console.log('Worker preview with disposable progress', base))
 } else {
+  const coverage = JSON.parse(await readFile(new URL('../data/coverage.json', import.meta.url), 'utf8'))
   assert.equal((await fetchWorker('/')).status, 200)
   assert.deepEqual(await api('/auth/me', null, 200, ''), { private: false, user: null, cloud: false })
   await api('/api/home', null, 401, '')
@@ -142,12 +143,12 @@ if (process.argv.includes('--serve')) {
   const home = await api('/api/home')
   assert.equal(home.total, 0)
   assert.equal(home.recent.length, 1)
-  assert.equal((await api('/api/papers')).length, 2439)
+  assert.equal((await api('/api/papers')).length, coverage.papers)
   const student = (path, body = null, status = 200) => api(path, body, status, 'unrelated')
   const fresh = await student('/api/home')
   assert.equal(fresh.total, 0)
   assert.deepEqual([fresh.recent, fresh.stars, fresh.wrong], [[], [], []])
-  assert.equal((await student('/api/papers')).length, 2439)
+  assert.equal((await student('/api/papers')).length, coverage.papers)
   await student('/api/session?id=' + home.recent[0].id, null, 400)
   await student('/api/update', { id: home.recent[0].id, pos: 0, choice: 'A' }, 400)
   const question = '8085346-13192164'
@@ -170,7 +171,7 @@ if (process.argv.includes('--serve')) {
   console.log('Separate account histories, resume, bookmarks, settings and cross-account denials verified')
   for (const s of home.recent) assert.equal((await api('/api/session?id=' + s.id)).questions.length, s.count)
   console.log(
-    'Synthetic owner session, 2439 papers, unauthorized access and cross-origin writes checked',
+    `Synthetic owner session, ${coverage.papers} papers, unauthorized access and cross-origin writes checked`,
   )
   const scope = { topic: '判断推理', region: '浙江', year: 2017 }
   const counts = await api('/api/subsets?' + new URLSearchParams(scope))

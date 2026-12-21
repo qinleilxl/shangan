@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import worker from '../sites/shangan/dist/server/index.js'
 
+const coverage = JSON.parse(await readFile(new URL('../data/coverage.json', import.meta.url), 'utf8'))
+const bankSize = coverage.questions.toLocaleString('en-US') + ' 题次'
+
 // Serve only local anonymous requests. No study DB or production endpoints.
 let blocked = false
 let staticOnly = false
@@ -90,12 +93,12 @@ try {
   await page.goto(pathToFileURL('data/offline/Shangan.html').href + '#home')
   await page.locator('input[type=file]').first().setInputFiles('data/offline/Shangan.bank')
   await page
-    .getByText(/95,918 题次/)
+    .getByText(bankSize)
     .first()
     .waitFor({ timeout: 90000 })
   await page.reload()
   await page
-    .getByText(/95,918 题次/)
+    .getByText(bankSize)
     .first()
     .waitFor()
   await resume()
@@ -137,7 +140,7 @@ try {
   await page.goto(url + '#home')
   await picker.setInputFiles('data/offline/Shangan.bank')
   await page
-    .getByText(/95,918 题次/)
+    .getByText(bankSize)
     .first()
     .waitFor({ timeout: 90000 })
   const reviewed = await page.evaluate(async () => {
@@ -154,6 +157,33 @@ try {
   })
   assert.deepEqual(reviewed, { image: true, grade: true, ended: true })
   console.log('Offline question with embedded image, grading and submission passed')
+  if (coverage.byYear.some((r) => r.year === 2027 && r.subject === '行测')) {
+    const result = await page.evaluate(async () => {
+      const g = await import('/guest.js')
+      const post = async (path, body) => (await g.localRequest('/api/' + path, body)).json()
+      const papers = (await post('papers')).filter((p) => p.id.startsWith('xc27-'))
+      const pictures = new Set()
+      let questions = 0
+      for (const paper of papers) {
+        const s = await post('start', { mode: 'paper', paper: paper.id })
+        questions += s.questions.length
+        for (const q of s.questions) {
+          for (const part of [q.stem, ...q.options, q.material]) {
+            for (const [, url] of part.matchAll(/<img src="([^"]+)"/g)) pictures.add(url)
+          }
+        }
+      }
+      for (const url of pictures) {
+        if (!url.startsWith('data:image/')) throw Error('新题未离线加载')
+        const image = new Image()
+        image.src = url
+        await image.decode()
+      }
+      return [papers.length, questions, pictures.size]
+    })
+    assert.deepEqual(result, [6, 727, 103])
+    console.log('2027 行测离线读卷和配图解码通过', result)
+  }
   await page.context().close()
   staticOnly = true
   blocked = false

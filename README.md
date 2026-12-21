@@ -10,9 +10,11 @@
 
 ## 离线练习
 
-**[下载完整离线题库 Shangan.bank（约 480 MiB）](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan.bank)** · [导入与更新指南](./docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan-Papers.csv) · [署名与原许可](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan-Sources.txt)
+**[下载完整离线题库 Shangan.bank（约 483 MiB）](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan.bank)** · [导入与更新指南](./docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-Papers.csv) · [署名与原许可](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-Sources.txt)
 
-当前收录 **2,439 套试卷、95,918 题次**。Android、iPad 和电脑离线网页共用同一份 `.bank`。准备好客户端和题库后，在客户端点「导入离线题库」，选择下载好的文件。无需解压题库，导入后可断网练习。
+2027 年新增国考、浙江行测 6 套和广东申论主观题 3 套。另有国考、浙江申论 24 道回忆题供审题，材料不全，未列入整卷。[行测核对表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-2027-Review.csv) · [申论核对表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-2027-Shenlun.csv) · [申论审题册](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-2027-Prompts.md)
+
+当前收录 **2,448 套试卷、96,654 题次**。Android、iPad 和电脑离线网页共用同一份 `.bank`。准备好客户端和题库后，在客户端点「导入离线题库」，选择下载好的文件。无需解压题库，导入后可断网练习。
 
 **[下载离线网页版](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan-Web.zip)** · [Android 安装包与发布说明](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.5)
 
@@ -25,6 +27,8 @@
 [查看切换方法和回归测试](./docs/BANK-TESTS.md)
 
 ### 本机打包
+
+如需在源码中重建本次更新，先下载 [2027 导入资料包](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-2027-Import.zip)，核对 SHA-256 为 `d3013cd062dfde5aaaeb826906b30b9791f3ea42993562ab8c4f21d81f2105ea`，在干净的项目副本里将其中的 `xingce-2027` 和 `shenlun-2027` 两个目录解压到 `data/` 下。未放入补充资料时，`npm run setup` 只构建基础题库。普通用户直接导入完整的 `.bank` 即可。
 
 直接使用上方的题库文件可跳过本节。自行打包时，先按本机运行说明执行 `npm run setup`，再用第一条命令从本机数据库和来源缓存构建题库、核对分段校验值并生成逐卷来源表和署名文件。更新题库请保留原题 ID，并在 `scripts/bank-credits.json` 同步更新来源版本和贡献说明。
 
@@ -95,19 +99,19 @@ npm start
 
 ## 题库导入统计示例
 
-下表按本地导入结果统计。一个题目在不同地区卷中出现多次按多个题次计算，不能将题次视为独立题数。重庆包括题名明确列有重庆的多地联考卷。
+下表按包含 2027 补充资料的版本统计。一个题目在不同地区卷中出现多次按多个题次计算，不能将题次视为独立题数。重庆包括题名明确列有重庆的多地联考卷。
 
-| 2022–2026 年 | 全国卷数 | 全国题次 | 重庆相关卷数 | 重庆相关题次 |
+| 2022–2027 年 | 全国卷数 | 全国题次 | 重庆相关卷数 | 重庆相关题次 |
 | --- | ---: | ---: | ---: | ---: |
-| 行测 | 198 | 22,731 | 9 | 1,000 |
-| 申论 | 349 | 1,312 | 18 | 68 |
+| 行测 | 204 | 23,458 | 9 | 1,000 |
+| 申论 | 352 | 1,321 | 18 | 68 |
 | 职测 | 33 | 3,206 | 24 | 2,399 |
 | 综应 | 269 | 1,088 | 123 | 662 |
-| 合计 | 849 | 28,337 | 174 | 4,129 |
+| 合计 | 858 | 29,073 | 174 | 4,129 |
 
-- 跨历年合计 2,439 套、95,918 题次、56,012 个题目标识，含国考、各省级地区和联考。不同来源可能给同一题不同标识。重庆历年合计 224 套、7,290 题次。
+- 跨历年合计 2,448 套、96,654 题次、56,401 个题目标识，含国考、各省级地区和联考。不同来源可能给同一题不同标识。重庆历年合计 224 套、7,290 题次。
 - 近五年合计 81 套节选，重庆相关的 174 套中含 62 套多地联考。重庆行测包括 5 套市考回忆卷，每套 120 题，另有 4 套选调卷。重庆 18 套申论的 68 题均有第三方参考作答，2025 年一卷材料 4 的末尾有截断提醒。
-- 本库无法证明已覆盖所有真实考次。近五年暂缺西藏单独归档的卷，另有部分地区、年份、卷种缺卷。例如 2026 年北京、山东和江苏的行测卷尚未收录。是否节选按来源声明题数与可练题数比较，来源本身也可能未收全。
+- 本库无法证明已覆盖所有真实考次。该时段暂缺西藏单独归档的卷，另有部分地区、年份、卷种缺卷。例如 2026 年北京、山东和江苏的行测卷尚未收录。是否节选按来源声明题数与可练题数比较，来源本身也可能未收全。
 - 近五年的配图、公式均随本机题库读取。早年部分图片仍取自来源域名，可能失效。图片加载成功不能证明内容正确。全库有 87 题的参考答案与解析结论存在冲突，页面已标为「答案存疑」，按原来源答案计算练习分。
 - 本地生成的审计报告 `data/coverage.json` 含按年、地区、科目的收录情况，另列隔离原因、外链图片和答案冲突。导入会隔离无材料、无题干、无可判分答案等问题题位。2025–2026 年参考库 72 套、8,418 题次按卷名、题号及答案逐题比对。比对只证明版本一致，无法认定为官方原卷或官方答案。
 

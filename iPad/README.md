@@ -1,6 +1,6 @@
 # 上岸手记 · iPad
 
-**[下载完整离线题库](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan.bank)** · [导入、更新与来源说明](../docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan-Papers.csv)
+**[下载完整离线题库](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan.bank)** · [导入、更新与来源说明](../docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-Papers.csv)
 
 [原生界面预览](./Preview.png)使用两道原创体验题中的第一题。它由 macOS 上的 SwiftUI 渲染，滚动区域在预览中展开，红线和荧光笔是测试笔迹。实际布局和触控以 iPad 为准。
 

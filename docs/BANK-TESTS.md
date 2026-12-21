@@ -37,7 +37,7 @@
 
 ## 如何复测
 
-使用[题库指南](./BANK.md)中的整库版本 `af22a1b039`，将文件放在 `data/offline/Shangan.bank`。准备 Node、Chrome 和本机只读题库数据，执行根目录和 `sites/shangan` 的依赖安装。复测使用本机 Worker、隔离的浏览器、内存账号和模拟故障。不会读取个人学习数据库。构建步骤会重新生成离线网页及 iPad 离线练习组件。
+使用[题库指南](./BANK.md)中的整库版本 `cc907d26ce`，将文件放在 `data/offline/Shangan.bank`。准备 Node、Chrome 和本机只读题库数据，执行根目录和 `sites/shangan` 的依赖安装。复测使用本机 Worker、隔离的浏览器、内存账号和模拟故障。不会读取个人学习数据库。构建步骤会重新生成离线网页及 iPad 离线练习组件。
 
 ```sh
 npm run bank:verify
@@ -60,3 +60,14 @@ node android/tests/browser.mjs
 在安装完整 Xcode 的 Mac 上，启动专用 iPad 模拟器，运行 `python3 iPad/tools/test-bank.py <模拟器 UDID>`。测试程序仅安装一个临时测试应用，验证原生导入、WKWebView 切换、在线题干变化、模拟账号隔离、损坏更新回退、重导后断网恢复及笔迹一致性。文件直接传给原生导入程序，网络响应由测试脚本提供，不覆盖系统文件选择器和真实账号登录。
 
 Android 原生验收需在独立测试平板上使用系统文件选择器，先开飞行模式导入整库并强制停止再启动，再联网进入游客练习。选答、标记、收藏并书写后保存，断网重启并续答，确认各项记录一致。更新测试使用同一签名覆盖安装，禁止清除原有应用数据。真实账号跨设备同步、不同品牌平板和各地网络可达性需要另行验证。
+
+
+## 2027 合并版换库验证
+
+从 `af22a1b039` 直接升级到 `cc907d26ce`。Android 客户端前端资源在隔离 Chrome 配置中使用模拟笔输入，电脑端使用独立离线网页。同一版本重复导入，关闭 Chrome 再启动后，对比完整的本机答卷、收藏、标记及笔迹数据。平板前端另检查原笔迹续写和交卷报告的历史笔迹。两端均测试截断文件导入失败时保留旧库。
+
+把旧版另存为 `/path/to/previous.bank`，新版放在 `data/offline/Shangan.bank`，按上文构建客户端后运行。
+
+```sh
+node tests/bank-upgrade.mjs /path/to/previous.bank
+```

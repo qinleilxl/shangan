@@ -8,7 +8,8 @@ import { serveMedia } from '../sites/shangan/worker/media.js'
 const paths = listImages()
 const files = readdirSync(mediaDirectory)
 assert.ok(files.length <= 80)
-assert.equal(paths.size, 43181)
+const coverage = JSON.parse(readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'))
+assert.equal(paths.size, coverage.localImages)
 let total = 0,
   max = 0,
   reads = 0,
