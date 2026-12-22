@@ -33,6 +33,7 @@ import {
 
 import { Guide } from './Guide'
 import { useExamClock } from './useExamClock'
+import { useQuestionSwipe } from './useQuestionSwipe'
 
 type Props = {
   cloud: boolean
@@ -80,6 +81,7 @@ export function Exam({ cloud, initial, stars, exit, start, onStar }: Props) {
   const [timeoutFailed, setTimeoutFailed] = useState(false)
   const [destination, setDestination] = useState<number | null>(null)
   const moving = destination !== null
+  const sheet = useQuestionSwipe(pos, total, !report && !dialog && !working && !moving && clock.ready, jump)
   const [savingStar, setSavingStar] = useState('')
   function send(p: number, extra: object = {}) {
     const seq = ++counter.current
@@ -436,7 +438,7 @@ export function Exam({ cloud, initial, stars, exit, start, onStar }: Props) {
         </button>
       )}
       <div className="desk" inert={!clock.ready}>
-        <section className="question panel">
+        <section ref={sheet} className="question panel" style={{ touchAction: 'pan-y pinch-zoom' }}>
           <div className="between">
             <h2 tabIndex={-1}>
               <span>{pos + 1}</span> / {total}{' '}

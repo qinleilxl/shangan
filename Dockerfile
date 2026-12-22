@@ -4,6 +4,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json vite.config.js ./
 COPY web ./web
+COPY sites/shangan/web/src/useQuestionSwipe.ts ./sites/shangan/web/src/
+COPY sites/shangan/web/src/questionSwipe.css ./sites/shangan/web/src/
 RUN npm run build
 
 FROM node:24-bookworm-slim AS runtime

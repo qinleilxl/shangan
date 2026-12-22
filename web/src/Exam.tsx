@@ -28,6 +28,7 @@ import {
 
 import { Guide } from './Guide'
 import { useExamClock } from './useExamClock'
+import { useQuestionSwipe } from '../../sites/shangan/web/src/useQuestionSwipe'
 import { InkBook, InkArea, InkPaper, InkOptions } from './Ink'
 import type { InkDocument } from './InkDocument'
 
@@ -76,6 +77,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
   const [timeoutFailed, setTimeoutFailed] = useState(false)
   const [destination, setDestination] = useState<number | null>(null)
   const moving = destination !== null
+  const sheet = useQuestionSwipe(pos, total, !report && !dialog && !working && !moving && clock.ready, jump)
   const [savingStar, setSavingStar] = useState('')
   function send(p: number, extra: object = {}) {
     const seq = ++counter.current
@@ -372,7 +374,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
         </button>
       )}
       <div className="desk" inert={!clock.ready}>
-        <section className="question panel">
+        <section ref={sheet} className="question panel" style={{ touchAction: 'pan-y pinch-zoom' }}>
           <div className="between">
             <h2 tabIndex={-1}>
               <span>{pos + 1}</span> / {total}{' '}

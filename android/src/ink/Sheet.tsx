@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { setPaper } from '../bridge'
+import { useQuestionSwipe } from '../../../sites/shangan/web/src/useQuestionSwipe'
 import { adjust, fit, type Shape } from './shapes'
 import { Line, Trace } from './Line'
 import { erase } from './erase'
@@ -23,6 +24,9 @@ type Props = {
   blocked: boolean
   children: ReactNode
   afterErase: () => void
+  position: number
+  count: number
+  onSwipe: (index: number) => void
 }
 
 function geometry(page: HTMLElement) {
@@ -293,8 +297,13 @@ function capture(
   }
 }
 
-export function Sheet({ book, settings: p, blocked, afterErase, children }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
+export function Sheet({ book, settings: p, blocked, afterErase, position, count, onSwipe, children }: Props) {
+  const ref = useQuestionSwipe<HTMLDivElement>(
+    position,
+    count,
+    !blocked && book.ready && !book.conflict && !(p.enabled && p.finger),
+    onSwipe,
+  )
   const [layout, setLayout] = useState<Layout>({})
   const [draft, draw] = useState<Draft>()
   const lines = draft?.remaining ?? book.strokes
@@ -343,7 +352,7 @@ export function Sheet({ book, settings: p, blocked, afterErase, children }: Prop
     return max
   }, [book.strokes])
   return (
-    <div className="scroll-sheet">
+    <div className="scroll-sheet" style={{ touchAction: 'pan-y pinch-zoom' }}>
       <div
         ref={ref}
         className={'sheet' + (p.enabled && p.finger ? ' finger' : '')}

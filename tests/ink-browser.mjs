@@ -1,6 +1,7 @@
 // All browser requests terminate in the built Worker with an in-memory test bucket.
 // Never connect to the owner's site or the production study database.
 import { chromium } from '@playwright/test'
+import { drag } from './touch-drag.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import worker from '../sites/shangan/dist/server/index.js'
@@ -142,11 +143,38 @@ try {
   await p.locator('.options > button[aria-pressed=true]').waitFor()
   await p.locator('.session-sync').filter({ hasText: '已同步到云端' }).waitFor()
   await p.screenshot({ path: '/private/tmp/shangan-web-landscape.png' })
-  await button('下一题').tap()
+  const pageNumber = (n) => p.locator('.question h2 span').filter({ hasText: new RegExp('^' + n + '$') })
+  const hint = p.locator('.question-pull .pull-label')
+  const retracted = () => hint.waitFor({ state: 'detached' })
+  await p.setViewportSize({ width: 390, height: 844 })
+  await drag(p, option, 170, 0, 1, async () => {
+    assert.equal(await hint.textContent(), '已是第一题')
+    await pageNumber(1).waitFor()
+    if (process.env.PULL_SHOTS) await p.screenshot({ path: process.env.PULL_SHOTS + '/boundary.png' })
+  })
+  await retracted()
+  await drag(p, option, -72, 0, 1, async () => {
+    assert.equal(await hint.textContent(), '继续左滑，切换到下一题')
+    await p.waitForTimeout(900)
+    await pageNumber(1).waitFor()
+    if (process.env.PULL_SHOTS) await p.screenshot({ path: process.env.PULL_SHOTS + '/next.png' })
+  })
+  await retracted()
+  await pageNumber(1).waitFor()
+  assert.equal(await option.getAttribute('aria-pressed'), 'true')
+  await drag(p, option, -250, 0, 1, () => pageNumber(2).waitFor())
+  await retracted()
   await p.locator('.question h2 span').filter({ hasText: /^2$/ }).waitFor()
   await cleanExam()
   await p.setViewportSize({ width: 820, height: 1180 })
-  await button('上一题').tap()
+  await drag(p, option, 76, 0, 1, async () => {
+    assert.equal(await hint.textContent(), '继续右滑，切换到上一题')
+    if (process.env.PULL_SHOTS) await p.screenshot({ path: process.env.PULL_SHOTS + '/previous.png' })
+  })
+  await retracted()
+  await pageNumber(2).waitFor()
+  await drag(p, option, 180, 0, 1, () => pageNumber(1).waitFor())
+  console.log('Boundary, release below threshold, single turn before lift and reverse pull passed')
   await p.locator('.question h2 span').filter({ hasText: /^1$/ }).waitFor()
   await cleanExam()
   assert.equal(await option.getAttribute('aria-pressed'), 'true')
@@ -158,6 +186,30 @@ try {
   await p.locator('.analysis').waitFor()
   await cleanExam()
   assert.deepEqual(await nativeInk(), saved)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.goto(origin + '/#papers?subject=申论')
+  await p.locator('.paper').filter({ hasText: '申论' }).first().getByRole('button').click()
+  await p.getByRole('dialog').getByRole('button', { name: '开始练习', exact: true }).click()
+  const input = p.locator('textarea')
+  const stem = p.locator('.question .stem').first()
+  const essay = '申论第一题的作答，切换时应立即保存。'
+  await input.fill(essay)
+  await drag(p, input, -145)
+  assert.equal(await input.inputValue(), essay)
+  await input.fill(essay + '补充')
+  await drag(p, stem, -145)
+  await p.locator('.question h2 span').filter({ hasText: /^2$/ }).waitFor()
+  assert.equal(await input.inputValue(), '')
+  await input.fill('第二题')
+  await drag(p, stem, 145)
+  await p.locator('.question h2 span').filter({ hasText: /^1$/ }).waitFor()
+  assert.equal(await input.inputValue(), essay + '补充')
+  await p.reload()
+  assert.equal(await input.inputValue(), essay + '补充')
+  await drag(p, stem, -145)
+  await p.locator('.question h2 span').filter({ hasText: /^2$/ }).waitFor()
+  assert.equal(await input.inputValue(), '第二题')
+  console.log('Mobile essays: input gestures ignored, both answers restored after immediate swipe and reload')
   assert.deepEqual(errors, [])
   console.log(
     'No web ink UI or requests. Native draft unchanged through touch answers, rotation, reload, grading and review.',

@@ -1,6 +1,6 @@
 # 上岸手记
 
-[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 平板 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/ShanganPad-1.2.5.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [用 Xcode 安装](./iPad/README.md) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
+[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.7 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/ShanganPad-1.2.7.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.4 的 Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/Shangan-iPad-2.4.4.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
 
 上岸手记是一套公考练习工具。可以在电脑上按考点刷题，在手机上继续模考，也可以在 Android 平板或 iPad 上用手写笔直接在题目上演算。支持行测、申论、职测和综应，默认备考地区为重庆，可在右上角切换。
 
@@ -16,7 +16,7 @@
 
 当前收录 **2,448 套试卷、96,654 题次**。Android、iPad 和电脑离线网页共用同一份 `.bank`。准备好客户端和题库后，在客户端点「导入离线题库」，选择下载好的文件。无需解压题库，导入后可断网练习。
 
-**[下载离线网页版](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.5/Shangan-Web.zip)** · [Android 安装包与发布说明](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.5)
+**[下载离线网页版](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/Shangan-Web.zip)** · [三端更新说明与校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.7)
 
 - 电脑解压后用新版 Chrome 或 Edge 打开 `index.html`，无需启动服务器。也可将两个文件放在独立 HTTPS 域名根目录，成功打开一次并完成缓存后可以断网刷新。独立网页只在当前浏览器保存记录，不请求登录或云服务。请保留同一个浏览器、文件位置或站点地址。
 - **Android 和 iPad** 首次启动时，点「导入离线题库」选择本人有权使用的 `Shangan.bank`，等待校验和保存。导入后直接在本机练习，无需登录。也可选「在线练习」，或用「体验手写」的两道独立示例测试手写笔。示例不计入练习记录。
@@ -44,7 +44,7 @@ node scripts/offline-web.mjs
 | 使用方式 | 从哪里开始 | 学习记录 |
 | --- | --- | --- |
 | 网页版 | 打开 [shangan.qinleilxl.com](https://shangan.qinleilxl.com)，无需登录即可练习 | 未登录保存在此浏览器，登录后按账号同步 |
-| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.5)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
+| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.7)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
 | iPad 原生应用 | 在 Mac 上用 [Xcode 编译并签名安装](./iPad/README.md#从-mac-安装到-ipad) | 优先导入题库，未登录的记录只存本机 |
 | 本机网页 | 按下方步骤准备 Node.js、依赖和题库 | 默认保存在本机 SQLite 数据库 |
 
@@ -52,13 +52,21 @@ node scripts/offline-web.mjs
 
 **登录是可选的。** 游客可使用本机题库，答卷、错题、收藏及笔迹留在当前浏览器或 App 内。清除本地数据可能导致记录丢失。登录后可选择合并或暂不合并。合并保留已有云端记录，成功后已合并的内容会从游客区移出。跳过后可在「我的学习」或平板应用侧栏再次选择合并。
 
+## 左右滑动切题
+
+在触屏网页、Android 1.2.7 或 iPad 2.4.4 的题面上，单指左滑到下一题，右滑回上一题。看到提示后继续滑动，进度环填满就立即切题。提前松手会弹回原位。第一题和最后一题会提示边界，长滑一次也只切一题。
+
+手写笔仍用于批注。用手指书写时，先切回浏览模式再滑动切题。在申论输入框内可以正常选字和移动光标。
+
 ## Android 平板手写
 
-在 Android 8.0 及以上的平板上安装 APK，启用系统 WebView。1.2.5 按 iPad 版调整了首页、题库和答题界面，修复触摸时多出的橙色边框和部分旧版 WebView 中消失的按钮间距。交卷前，点弹窗外或按系统返回键即可继续答题。同签名旧版可直接覆盖安装，保留本机数据。打开「手写体验 → 纸张与手势」，先用笔尖再用手指点检测区。系统能区分两者时，笔用于批注，手指用于点选和滚动。若两次都显示为手指，可开启兼容书写，用手掌按钮切换书写和点选。
+在 Android 8.0 及以上的平板上安装 APK，启用系统 WebView。1.2.7 在滑动切题成功时请求系统触觉反馈，振感取决于设备硬件与系统设置。同签名旧版可直接覆盖安装，保留本机数据。打开「手写体验 → 纸张与手势」，先用笔尖再用手指点检测区。系统能区分两者时，笔用于批注，手指用于点选和滚动。若两次都显示为手指，可开启兼容书写，用手掌按钮切换书写和点选。
 
 [安装、手写笔检测与构建说明](./android/README.md) · [查看识别示例](./android/InputCheck.png)
 
 ## 自行安装 iPad 应用
+
+[下载 iPad 2.4.4 的 Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/Shangan-iPad-2.4.4.zip)，解压后打开 `iPad/Shangan.xcodeproj`。本次源码版本为 2.4.4（39），TestFlight 可用版本以测试页为准。
 
 在 iPad 上安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，然后用 Safari 打开[上岸手记公开测试链接](https://testflight.apple.com/join/X85dnRyP)，点「接受」并安装。无需输入兑换码。已经加入的用户直接在 TestFlight 中更新即可。
 

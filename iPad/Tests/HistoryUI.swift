@@ -155,6 +155,29 @@ import XCTest
     XCTAssertFalse(confirm.isEnabled)
   }
 
+  func testSwipeBoundsAndInk() throws {
+    try start(fingerDrawing: false)
+    let first = app.buttons["答题卡，第 1 题，共 2 题"].firstMatch
+    let last = app.buttons["答题卡，第 2 题，共 2 题"].firstMatch
+    optionD.tap()
+    let pull = optionD.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+    pull.press(forDuration: 0.06, thenDragTo: pull.withOffset(CGVector(dx: -74, dy: 0)),
+               withVelocity: .slow, thenHoldForDuration: 0.4)
+    XCTAssertTrue(first.exists)
+    XCTAssertTrue(optionD.isSelected)
+    optionD.swipeRight()
+    XCTAssertTrue(first.exists)
+    optionD.swipeLeft()
+    XCTAssertTrue(last.waitForExistence(timeout: 3))
+    XCTAssertFalse(optionD.isSelected)
+    optionD.swipeLeft()
+    XCTAssertTrue(last.exists)
+    optionD.swipeRight()
+    XCTAssertTrue(first.waitForExistence(timeout: 3))
+    XCTAssertTrue(optionD.isSelected)
+    XCTAssertFalse(undo.isEnabled)
+  }
+
   func testFingerBrowseToggle() throws {
     try start(fingerDrawing: true)
     XCTAssertFalse(optionD.isEnabled)
@@ -198,7 +221,8 @@ import XCTest
     XCTAssertFalse(confirm.isEnabled)
     undo.tap()
     XCTAssertEqual(try countInk("option-dot-undo", onOption: true), 0)
-    origin.press(forDuration: 0.08, thenDragTo: end)
+    end.press(forDuration: 0.08, thenDragTo: origin, withVelocity: .fast, thenHoldForDuration: 0)
+    XCTAssertTrue(app.buttons["答题卡，第 1 题，共 2 题"].firstMatch.exists)
     let line = try countInk("option-stroke", onOption: true)
     XCTAssertGreaterThan(line, 500)
     XCTAssertFalse(confirm.isEnabled)

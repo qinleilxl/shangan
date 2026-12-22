@@ -301,9 +301,10 @@ export function Toolbar({ book, p, update, menu, setMenu }: Props) {
           <Switch label="允许手指书写" value={p.finger} on={(finger) => update({ finger, enabled: true })} />
           <p>
             {p.finger
-              ? '兼容书写已开启。轻点手掌可滚动和点选，再点一次恢复书写。'
-              : '默认用手写笔批注，手指点选或滚动。若笔被识别为手指，请开启兼容书写。'}
+              ? '轻点手掌切换到浏览，即可点选、滚动和左右滑动切题。再点一次恢复书写。'
+              : '用笔批注，单指左滑下一题，右滑上一题。若笔被识别为手指，请开启兼容书写。'}
           </p>
+          <p>看到提示后继续滑动即可切题，提前松手可取消。</p>
           <h3>笔和手指识别检测</h3>
           <Probe update={update} />
         </Modal>

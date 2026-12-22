@@ -4,6 +4,12 @@
 
 [原生界面预览](./Preview.png)使用两道原创体验题中的第一题。它由 macOS 上的 SwiftUI 渲染，滚动区域在预览中展开，红线和荧光笔是测试笔迹。实际布局和触控以 iPad 为准。
 
+## iPad 2.4.4（39）
+
+**[下载 iPad 2.4.4 的 Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/Shangan-iPad-2.4.4.zip)**。解压后打开 `iPad/Shangan.xcodeproj`，按下方步骤自行签名。TestFlight 可用版本以测试页为准。
+
+在题面单指左滑到下一题，右滑回上一题。看到提示后继续滑动即可切题，提前松开会回弹。首尾题显示边界提示。iPad 机身不提供振动反馈。Apple Pencil 仍用于批注，用手指书写时先切回浏览模式再滑动。
+
 ## 通过 TestFlight 安装
 
 在 iPad 上安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，用 Safari 打开[上岸手记 iPad 公开测试](https://testflight.apple.com/join/X85dnRyP)，点「接受」并安装。无需输入兑换码。已加入的用户可在 TestFlight 直接更新，请保留原应用和本机数据。

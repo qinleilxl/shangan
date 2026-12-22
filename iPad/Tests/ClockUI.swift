@@ -63,16 +63,45 @@ import XCTest
   }
 
   func testImportAndRefresh() throws {
+    func verifyPage(_ number: Int, strokes: Int) {
+      let page = app.buttons.matching(
+        NSPredicate(format: "label BEGINSWITH %@", "答题卡，第 \(number) 题，")).firstMatch
+      XCTAssertTrue(page.waitForExistence(timeout: 5))
+      let loaded = NSPredicate { _, _ in self.button("ink.undo").value as? String == String(strokes) }
+      let wait = XCTNSPredicateExpectation(predicate: loaded, object: nil)
+      XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 5), .completed)
+    }
+    func drag(_ dx: CGFloat, hold: TimeInterval = 0) {
+      let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.73, dy: 0.53))
+      origin.press(forDuration: 0.06, thenDragTo: origin.withOffset(CGVector(dx: dx, dy: 0)),
+                   withVelocity: .fast, thenHoldForDuration: hold)
+    }
     continueAfterFailure = false
     XCUIDevice.shared.orientation = .landscapeLeft
     app.launch()
     tap("导入离线题库")
-    XCTAssertTrue(button("更新题库").waitForExistence(timeout: 30), app.debugDescription)
+    XCTAssertTrue(button("开始练习").waitForExistence(timeout: 30), app.debugDescription)
     XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "本机题库")).firstMatch.exists)
     tap("开始练习")
+    tap("浏览与点选")
     tap("answer.option.A")
     tap("标记")
+    tap("浏览与点选")
+    drag(-170)
+    verifyPage(1, strokes: 1)
+    tap("浏览与点选")
+    drag(-74, hold: 1.5)
+    verifyPage(1, strokes: 1)
+    XCTAssertTrue(button("answer.option.A").isSelected)
+    drag(-170)
+    verifyPage(2, strokes: 0)
+    XCTAssertFalse(button("answer.option.A").isSelected)
+    tap("answer.option.B")
+    drag(170)
+    verifyPage(1, strokes: 1)
+    XCTAssertTrue(button("answer.option.A").isSelected)
     leave()
+    if !button("更新题库").isHittable { app.collectionViews.firstMatch.swipeUp() }
     tap("更新题库")
     tap("选择新题库")
     XCTAssertTrue(button("继续答题").waitForExistence(timeout: 30), app.debugDescription)
@@ -80,6 +109,13 @@ import XCTest
     app.launch()
     tap("继续答题")
     XCTAssertTrue(button("取消标记").waitForExistence(timeout: 10), app.debugDescription)
+    verifyPage(1, strokes: 1)
+    XCTAssertTrue(button("answer.option.A").isSelected)
+    if !button("浏览与点选").isSelected { tap("浏览与点选") }
+    drag(-170)
+    verifyPage(2, strokes: 0)
+    XCTAssertTrue(button("answer.option.B").isSelected)
+    print("GUEST swipe, separate answers and handwriting survived bank refresh and restart")
     print("GUEST verified bank import, offline practice, replacement, mark and restart")
   }
 

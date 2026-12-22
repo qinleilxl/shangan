@@ -2,6 +2,9 @@ import { useEffect } from 'react'
 
 let port: MessagePort | undefined
 export const connected = () => !!port
+export function questionFeedback() {
+  port?.postMessage('question-turn')
+}
 let bounds = 'off'
 export function setPaper(value: string) {
   bounds = value

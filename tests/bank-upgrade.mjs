@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { drag } from './touch-drag.mjs'
 
 async function edition(path) {
   const file = await open(path)
@@ -38,8 +39,9 @@ async function test(tablet) {
       headless: true,
       serviceWorkers: 'block',
       locale: 'zh-CN',
-      hasTouch: tablet,
-      viewport: { width: 1194, height: 834 },
+      hasTouch: true,
+      isMobile: true,
+      viewport: tablet ? { width: 1194, height: 834 } : { width: 390, height: 844 },
     })
     page = context.pages()[0] ?? (await context.newPage())
     page.on('pageerror', (e) => errors.push(e.message))
@@ -63,6 +65,10 @@ async function test(tablet) {
   const option = (i) =>
     tablet ? page.locator('[data-area=option-' + 'ABCD'[i] + ']') : page.locator('.options button').nth(i)
   const ink = () => page.locator('.ink-layer.above path')
+  const question = (n) =>
+    tablet
+      ? button(new RegExp('答题卡，第 ' + n + ' 题，'))
+      : page.locator('.question h2 span').filter({ hasText: new RegExp('^' + n + '$') })
   const picker = () => page.locator('input[type=file]').first()
   const installed = (pack) =>
     page
@@ -123,7 +129,7 @@ async function test(tablet) {
       })
     await pen.detach()
     await ink().nth(previousPaths).waitFor()
-    await page.waitForTimeout(430)
+    if (!previousPaths) await page.waitForTimeout(430)
   }
   const answer = async (i) => {
     if (tablet) {
@@ -156,8 +162,28 @@ async function test(tablet) {
     await click('标记')
     await click('收藏')
     await button(tablet ? '取消收藏' : '已收藏').waitFor()
-    await click('下一题')
+    await drag(page, option(0), 160)
+    await drag(page, option(0), -35)
+    await drag(page, option(0), -160, 0, 2)
+    await drag(page, option(0), -25, -106)
+    await page.waitForTimeout(400)
+    await question(1).waitFor()
+    assert.equal(await option(0).getAttribute('aria-pressed'), 'true')
+    await drag(page, option(0), -160)
+    await question(2).waitFor()
+    assert.equal(await option(0).getAttribute('aria-pressed'), 'false')
+    if (tablet) assert.equal(await ink().count(), 0)
     await answer(1)
+    // Switch as soon as a second stroke is committed, before the delayed sync.
+    if (tablet) await draw(1, 1)
+    await drag(page, option(1), 160)
+    await question(1).waitFor()
+    assert.equal(await option(0).getAttribute('aria-pressed'), 'true')
+    if (tablet) await ink().first().waitFor()
+    await drag(page, option(0), -160)
+    await question(2).waitFor()
+    assert.equal(await option(1).getAttribute('aria-pressed'), 'true')
+    if (tablet) await ink().first().waitFor()
     await leave()
     const before = await snapshot()
     const sessions = Object.values(before.progress.sessions)
@@ -172,8 +198,8 @@ async function test(tablet) {
       assert.equal(finished.answers[finished.ids[0]], 'C')
       assert.equal(before.progress.grades.length, 1)
       for (const k of [key(finished, 0), key(active, 0), key(active, 1)]) {
-        assert.equal(before[k].strokes.length, 1)
-        assert.ok(before[k].strokes[0].points.length > 1)
+        assert.equal(before[k].strokes.length, k === key(active, 1) ? 2 : 1)
+        assert.ok(before[k].strokes.every((line) => line.points.length > 1))
       }
     }
     console.log(name, 'saved old bank', previous.revision, sessions.length, 'sessions')
@@ -204,7 +230,8 @@ async function test(tablet) {
     await option(1).waitFor()
     assert.equal(await option(1).getAttribute('aria-pressed'), 'true')
     if (tablet) await ink().first().waitFor()
-    await click('上一题')
+    await drag(page, option(1), 160)
+    await question(1).waitFor()
     await button(tablet ? '取消标记' : '已标记').waitFor()
     await button(tablet ? '取消收藏' : '已收藏').waitFor()
     assert.equal(await option(0).getAttribute('aria-pressed'), 'true')
@@ -234,7 +261,11 @@ async function test(tablet) {
       )
     }
     assert.deepEqual(errors, [])
-    console.log('PASS', name, 'cold restart, position, answers, star and flag')
+    console.log(
+      'PASS',
+      name,
+      'swipe both ways, scroll, multi-touch, cold restart, position, answers, star and flag',
+    )
   } catch (error) {
     if (page && !page.isClosed()) console.error((await page.locator('body').innerText()).slice(0, 550))
     throw error

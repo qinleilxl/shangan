@@ -36,6 +36,8 @@ for config in objs[objs[app]["buildConfigurationList"]]["buildConfigurations"]:
     settings = objs[config]["buildSettings"]
     settings.pop("DEVELOPMENT_TEAM", None)
     settings["PRODUCT_BUNDLE_IDENTIFIER"] = "test.shangan.clock." + ("pack" if pack else "offline" if offline else "sample")
+    if pack:
+        settings["PRODUCT_BUNDLE_IDENTIFIER"] += "." + hashlib.sha1(work.name.encode()).hexdigest()[:10]
 appsrc = work / "Shangan"
 shutil.copytree(root / "Shangan", appsrc, ignore=shutil.ignore_patterns(".build"))
 # Bind a fresh instance of the existing test server, with no imported records.
@@ -117,7 +119,13 @@ if pack:
     picker = appsrc / "App.swift"
     code = picker.read_text()
     code = code.replace("importing = true", 'accept(.success(Bundle.main.url(forResource: "Shangan", withExtension: "bank")!))')
-    picker.write_text(code)
+    picker.write_text(code.replace("          site.start()", "          pen.finger = true\n          site.start()"))
+    # Expose the live notebook size only in this disposable test build. Undo
+    # history intentionally starts empty after relaunch, even on a saved page.
+    workspace = appsrc / "Workspace.swift"
+    workspace.write_text(workspace.read_text().replace(
+        '.accessibilityIdentifier("ink.undo")',
+        '.accessibilityIdentifier("ink.undo").accessibilityValue(Text(String(notes.strokes.count)))'))
 elif not offline and not guest:
     # Other test suites intentionally exercise the online library.
     site.write_text(site.read_text().replace('if online || hasBank { connect() }', 'if !hasBank { useOnline() }'))

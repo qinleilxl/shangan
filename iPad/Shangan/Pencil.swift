@@ -621,8 +621,8 @@ extension View {
       anchors[name] = bounds
     }
   }
-  func writingSurface(choose: ((String) -> Void)?) -> some View {
-    modifier(WritingSurface(choose: choose))
+  func writingSurface(choose: ((String) -> Void)?, navigation: QuestionNavigation?) -> some View {
+    modifier(WritingSurface(choose: choose, navigation: navigation))
   }
 }
 // Recognition runs once on a hold. Equal arc-length spacing keeps a slow corner

@@ -13,7 +13,7 @@ import {
   type User,
 } from '../../sites/shangan/web/src/shared'
 import { useExamClock } from '../../sites/shangan/web/src/useExamClock'
-import { Icon, useBack } from './bridge'
+import { Icon, questionFeedback, useBack } from './bridge'
 import { Answers } from './answers'
 import { Notebook, storage } from './ink/notebook'
 import { preferences, type Prefs } from './ink/model'
@@ -469,7 +469,19 @@ export function Workspace({ initial, user, leave }: Props) {
       <ActivityStatus
         message={busy || (!clock.ready && !clock.error && !clock.expired ? '正在加载试题并同步计时…' : '')}
       />
-      <Sheet book={book} key={q.id} settings={p} afterErase={afterErase} blocked={blocked || !!menu}>
+      <Sheet
+        book={book}
+        key={q.id}
+        settings={p}
+        afterErase={afterErase}
+        blocked={blocked || !!menu}
+        position={s.pos}
+        count={s.questions.length}
+        onSwipe={(index) => {
+          jump(index)
+          if (answers.session.pos === index) questionFeedback()
+        }}
+      >
         <section className="question">
           {q.material && (
             <details className="reading" open>

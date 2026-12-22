@@ -20,6 +20,10 @@
 !lib/method-catalogue.json
 !sites/
 !sites/shangan/
+!sites/shangan/web/
+!sites/shangan/web/src/
+!sites/shangan/web/src/useQuestionSwipe.ts
+!sites/shangan/web/src/questionSwipe.css
 !sites/shangan/worker/
 !sites/shangan/worker/topic-pool.mjs
 !scripts/

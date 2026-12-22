@@ -2,11 +2,20 @@ import Combine
 import QuartzCore
 import SwiftUI
 
+struct QuestionNavigation {
+  let position: Int
+  let count: Int
+  let turn: (Int) -> Bool
+
+  func canMove(_ step: Int) -> Bool { (0..<count).contains(position + step) }
+}
+
 // Two sibling surfaces sandwich the real SwiftUI / WebKit question content.
 // Neither surface intercepts taps. The recognizer on the enclosing scroll view
 // separates Pencil ink, finger-only option taps and multi-finger shortcuts.
 struct WritingSurface: ViewModifier {
   let choose: ((String) -> Void)?
+  let navigation: QuestionNavigation?
   @EnvironmentObject private var notes: Notebook
   @EnvironmentObject private var pen: PenSettings
   #if os(iOS)
@@ -25,7 +34,7 @@ struct WritingSurface: ViewModifier {
               planes: planes,
               layout: PaperLayout(size: p.size, blocks: anchors.mapValues { p[$0] }),
               notes: notes, pen: pen, enabled: !notes.readOnly && pen.enabled && notes.ready,
-              finger: pen.finger, choose: choose
+              finger: pen.finger, choose: choose, navigation: navigation
             ).allowsHitTesting(false).accessibilityHidden(true)
           }
         }
@@ -293,6 +302,7 @@ extension CAShapeLayer {
     let pen: PenSettings
     let enabled, finger: Bool
     let choose: ((String) -> Void)?
+    let navigation: QuestionNavigation?
     func makeUIView(context: Context) -> PaperCanvas { PaperCanvas(page: self) }
     func updateUIView(_ view: PaperCanvas, context: Context) { view.update(self) }
     static func dismantleUIView(_ view: PaperCanvas, coordinator: ()) { view.disconnect() }
@@ -379,6 +389,176 @@ extension CAShapeLayer {
     }
   }
 
+  // The edge stretches under the finger. The paper and its ink stay in the
+  // same coordinate space, including when a Pencil takes over mid-pull.
+  private final class PullHint: UIView {
+    private let tab = UIView()
+    private let ring = CAShapeLayer()
+    private let icon = UIImageView()
+    private let label = UILabel()
+    private let reduced = UIAccessibility.isReduceMotionEnabled
+    private let sign: CGFloat
+    let boundary: Bool
+
+    init(host: UIView, start: CGPoint, step: Int, boundary: Bool) {
+      self.boundary = boundary
+      sign = step > 0 ? -1 : 1
+      super.init(frame: .zero)
+      guard let window = host.window else { return }
+      isUserInteractionEnabled = false
+      accessibilityElementsHidden = true
+      let area = host.convert(host.bounds, to: window).intersection(window.bounds)
+      let y = start.y > area.minY + 162 ? start.y - 84 : start.y + 84
+      center = CGPoint(x: step > 0 ? area.maxX : area.minX,
+                       y: min(area.maxY - 78, max(area.minY + 78, y)))
+      window.addSubview(self)
+
+      let path = UIBezierPath()
+      path.move(to: CGPoint(x: 0, y: -78))
+      path.addCurve(to: CGPoint(x: 76, y: 0), controlPoint1: CGPoint(x: 0, y: -32),
+                    controlPoint2: CGPoint(x: 76, y: -42))
+      path.addCurve(to: CGPoint(x: 0, y: 78), controlPoint1: CGPoint(x: 76, y: 42),
+                    controlPoint2: CGPoint(x: 0, y: 32))
+      let shape = CAShapeLayer()
+      shape.path = path.cgPath
+      shape.fillColor = UIColor(Color(hex: boundary ? "#64748B" : "#305EE8")).cgColor
+      tab.layer.addSublayer(shape)
+      addSubview(tab)
+
+      icon.image = UIImage(systemName: step > 0 ? "arrow.left" : "arrow.right",
+                          withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+      icon.tintColor = .white
+      icon.bounds.size = CGSize(width: 32, height: 32)
+      icon.contentMode = .center
+      icon.layer.cornerRadius = 16
+      icon.layer.borderColor = UIColor.white.withAlphaComponent(0.32).cgColor
+      icon.layer.borderWidth = 2
+      ring.path = UIBezierPath(arcCenter: CGPoint(x: 16, y: 16), radius: 15, startAngle: -.pi / 2,
+                               endAngle: 1.5 * .pi, clockwise: true).cgPath
+      ring.strokeColor = UIColor.white.cgColor
+      ring.lineWidth = 2
+      ring.lineCap = .round
+      ring.fillColor = nil
+      if !boundary { icon.layer.addSublayer(ring) }
+      addSubview(icon)
+
+      label.text = boundary ? (step > 0 ? "已是最后一题" : "已是第一题")
+                            : (step > 0 ? "继续左滑，切换到下一题" : "继续右滑，切换到上一题")
+      label.font = .systemFont(ofSize: 14, weight: .medium)
+      label.textAlignment = .center
+      label.textColor = .white
+      label.backgroundColor = UIColor(Color(hex: "#17253E"))
+      label.bounds.size = CGSize(width: ceil(label.intrinsicContentSize.width) + 28, height: 36)
+      label.layer.cornerRadius = 18
+      label.clipsToBounds = true
+      addSubview(label)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func pull(_ progress: CGFloat) {
+      let p = min(1, progress)
+      let stretch = reduced ? 1 : 2 * p / (1 + p)
+      let width = (boundary ? 54 : 76) * stretch
+      tab.transform = CGAffineTransform(scaleX: sign * max(0.001, width / 76), y: 1)
+      tab.alpha = min(1, p * 4)
+      icon.center.x = sign * max(0, width - 25)
+      icon.alpha = min(1, max(0, (width - 30) / 16))
+      label.center.x = sign * (width + 9 + label.bounds.width / 2)
+      label.alpha = min(1, max(0, (p - 0.18) * 6))
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      ring.strokeEnd = p
+      CATransaction.commit()
+    }
+
+    func retract() {
+      UIView.animate(withDuration: reduced ? 0.1 : 0.23, delay: 0, usingSpringWithDamping: 0.79,
+                     initialSpringVelocity: 1.2, options: [.beginFromCurrentState, .allowUserInteraction]) {
+        if !self.reduced {
+          self.tab.transform = CGAffineTransform(scaleX: self.sign * 0.001, y: 1)
+          self.icon.center.x = 0
+          self.label.center.x -= self.sign * 18
+        }
+        self.alpha = 0
+      } completion: { _ in self.removeFromSuperview() }
+    }
+  }
+
+  private final class QuestionSwipe: UIGestureRecognizer {
+    weak var canvas: PaperCanvas?
+    private var start = CGPoint.zero
+    private var began: TimeInterval = 0
+    private var hint: PullHint?
+    private let impact = UIImpactFeedbackGenerator(style: .light)
+    private(set) var step = 0
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+      guard numberOfTouches == 1, let touch = touches.first, let window = view?.window else {
+        state = .failed
+        return
+      }
+      start = touch.location(in: window)
+      began = touch.timestamp
+      if start.x < 24 || start.x > window.bounds.width - 24 { state = .failed }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+      guard state == .possible, let touch = touches.first, let host = view,
+        let navigation = canvas?.page.navigation else { return }
+      let point = touch.location(in: host.window)
+      let dx = point.x - start.x
+      let dy = abs(point.y - start.y)
+      let distance = abs(dx)
+      guard max(distance, dy) >= 12 || hint != nil else { return }
+      if (dy > 10 && distance < 1.8 * dy) || dx * CGFloat(step) > 0 {
+        state = .failed
+        return
+      }
+      if hint == nil {
+        guard touch.timestamp - began < 0.55 else {
+          state = .failed
+          return
+        }
+        step = dx < 0 ? 1 : -1
+        let boundary = !navigation.canMove(step)
+        hint = PullHint(host: host, start: start, step: step, boundary: boundary)
+        if !boundary { impact.prepare() }
+      }
+      let threshold = min(112, max(88, host.bounds.width * 0.25))
+      hint?.pull(max(0, (distance - 12) / (threshold - 12)))
+      if distance >= threshold && hint?.boundary == false {
+        // Recognize here, while the finger is still down. The same contact
+        // cannot start a second swipe on the newly mounted question.
+        state = .recognized
+      }
+    }
+
+    func dismissHint() {
+      hint?.retract()
+      hint = nil
+    }
+
+    func confirm() {
+      dismissHint()
+      impact.impactOccurred()
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+      if state == .possible { state = .failed }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+      if state == .possible { state = .failed }
+    }
+
+    override func reset() {
+      dismissHint()
+      step = 0
+      super.reset()
+    }
+  }
+
   private final class PaperCanvas: UIView, UIPencilInteractionDelegate, UIGestureRecognizerDelegate
   {
     fileprivate private(set) var page: NativeCanvas
@@ -391,6 +571,7 @@ extension CAShapeLayer {
     private var filter = PencilTraceFilter()
     private let pencil = UIPencilInteraction()
     private let optionTap = UITapGestureRecognizer()
+    private let swipe = QuestionSwipe()
     private var pressedOption: String?
     private let undoTap = UITapGestureRecognizer()
     private let redoTap = UITapGestureRecognizer()
@@ -425,6 +606,11 @@ extension CAShapeLayer {
       optionTap.cancelsTouchesInView = false
       optionTap.delaysTouchesEnded = false
       optionTap.addTarget(self, action: #selector(selectOption(_:)))
+      swipe.canvas = self
+      swipe.delegate = self
+      swipe.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+      swipe.delaysTouchesEnded = false
+      swipe.addTarget(self, action: #selector(changeQuestion))
       for tap in [undoTap, redoTap] {
         tap.delegate = self
         tap.numberOfTapsRequired = 2
@@ -456,6 +642,7 @@ extension CAShapeLayer {
       host.addGestureRecognizer(gesture)
       host.addGestureRecognizer(fingerGesture)
       host.addGestureRecognizer(optionTap)
+      host.addGestureRecognizer(swipe)
       host.addGestureRecognizer(undoTap)
       host.addGestureRecognizer(redoTap)
       host.addInteraction(pencil)
@@ -469,6 +656,8 @@ extension CAShapeLayer {
       gesture.view?.removeGestureRecognizer(gesture)
       fingerGesture.view?.removeGestureRecognizer(fingerGesture)
       optionTap.view?.removeGestureRecognizer(optionTap)
+      swipe.dismissHint()
+      swipe.view?.removeGestureRecognizer(swipe)
       undoTap.view?.removeGestureRecognizer(undoTap)
       redoTap.view?.removeGestureRecognizer(redoTap)
       pencil.view?.removeInteraction(pencil)
@@ -489,14 +678,33 @@ extension CAShapeLayer {
         pressedOption = page.layout.option(at: touch.preciseLocation(in: self))
         return pressedOption != nil
       }
-      guard page.notes.ready, !page.notes.readOnly else { return false }
+      if recognizer === swipe {
+        guard canSwipe else { return false }
+      } else if !page.notes.ready || page.notes.readOnly { return false }
       // Preserve native text editing gestures in an essay answer field.
       var origin = touch.view
       while let view = origin, view !== recognizer.view {
         if view is UITextView || view is UITextField { return false }
+        if recognizer === swipe, let scroll = view as? UIScrollView,
+          scroll.contentSize.width > scroll.bounds.width + 1 { return false }
         origin = view.superview
       }
       return true
+    }
+
+    private var canSwipe: Bool {
+      page.navigation != nil && !page.notes.readOnly && brush == nil && !(page.pen.enabled && page.finger)
+    }
+
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+      shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+      recognizer === swipe && other === (swipe.view as? UIScrollView)?.panGestureRecognizer
+    }
+
+    @objc private func changeQuestion() {
+      guard canSwipe, window != nil, let navigation = page.navigation,
+        navigation.canMove(swipe.step), navigation.turn(swipe.step) else { return }
+      swipe.confirm()
     }
 
     @objc private func selectOption(_ tap: UITapGestureRecognizer) {
@@ -546,6 +754,8 @@ extension CAShapeLayer {
         fingerGesture.isEnabled = false
         pressedOption = nil
         optionTap.isEnabled = false
+        swipe.dismissHint()
+        swipe.isEnabled = false
         undoTap.isEnabled = false
         redoTap.isEnabled = false
         if let scroll = gesture.view as? UIScrollView {
@@ -759,6 +969,7 @@ extension CAShapeLayer {
         suspendedPan?.isEnabled = true
         suspendedPan = nil
         optionTap.isEnabled = true
+        swipe.isEnabled = true
         undoTap.isEnabled = true
         redoTap.isEnabled = true
         fingerGesture.isEnabled = page.enabled && page.finger

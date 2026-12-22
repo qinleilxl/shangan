@@ -406,9 +406,19 @@ struct Workspace: View {
         }.allowsHitTesting(false)
       }
     }
-    .writingSurface(choose: canChoose ? chooseOption : nil)
+    .writingSurface(choose: canChoose ? chooseOption : nil, navigation: navigation)
     .background(SheetBackground(style: pen.paper))
     .background(.white)
+  }
+  private var navigation: QuestionNavigation? {
+    guard !notes.readOnly, !app.busy, app.clockRunning, !showGrid, !askSubmit,
+      !showConflict, !answerConflict, !status else { return nil }
+    return QuestionNavigation(position: exam.pos, count: exam.questions.count) { step in
+      guard app.exam?.question.id == q.id else { return false }
+      let target = exam.pos + step
+      app.move(target)
+      return app.exam?.pos == target
+    }
   }
   var questionContent: some View {
     VStack(alignment: .leading, spacing: 15) {
@@ -611,7 +621,7 @@ struct BrushShelf: View {
       HStack(spacing: 0) {
         if pen.finger {
           icon("浏览与点选", "ink-Hand", selected: !pen.enabled) { pen.enabled.toggle() }
-            .accessibilityHint(pen.enabled ? "暂停手写，可滚动页面和选择答案" : "恢复刚才的书写工具")
+            .accessibilityHint(pen.enabled ? "暂停手写，可滚动、点选和左右滑动切题" : "恢复刚才的书写工具")
         }
         instrument(.pen, symbol: "ink-Ballpoint")
         instrument(.eraser, symbol: erasing ? "ink-EraserFilled" : "ink-Eraser")
@@ -863,6 +873,9 @@ private struct PaperOptions: View {
       Text("纸张与手势").font(.headline)
       IndexTabs(title: "纸张", selection: $pen.paper, choices: SheetStyle.allCases, label: { $0.rawValue })
       Divider()
+      LabeledContent("单指左滑 / 右滑", value: "下一题 / 上一题")
+      Text("看到提示后继续滑动即可切题，提前松手可取消。")
+        .font(.footnote).foregroundStyle(ToolPalette.muted)
       LabeledContent("双指双击", value: "撤销笔迹")
       LabeledContent("三指双击", value: "重做笔迹")
       Divider()
@@ -875,7 +888,7 @@ private struct PaperOptions: View {
           pen.enabled = true
         }))
       if pen.finger {
-        Text("轻点手掌可滚动页面、选择答案，再点一次恢复书写。").font(.footnote).foregroundStyle(ToolPalette.muted)
+        Text("轻点手掌切换到浏览，即可点选、滚动和左右滑动切题。再点一次恢复书写。").font(.footnote).foregroundStyle(ToolPalette.muted)
       }
     }.toggleStyle(.switch).font(.system(size: 16)).padding(20).frame(width: 332)
   }

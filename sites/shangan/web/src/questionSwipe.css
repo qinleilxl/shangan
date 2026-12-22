@@ -1,0 +1,53 @@
+/* A fixed, zero-width origin on the exposed edge keeps the paper and ink stationary. */
+.question-pull {
+  position: fixed;
+  z-index: 90;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.question-pull > svg {
+  position: absolute;
+  left: 0;
+  top: -78px;
+  width: 76px;
+  height: 156px;
+  transform-origin: left center;
+  fill: #305ee8;
+}
+.question-pull.boundary > svg {
+  fill: #64748b;
+}
+.question-pull .pull-arrow {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.question-pull .pull-label {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  width: max-content;
+  padding: 0 14px;
+  border-radius: 18px;
+  color: white;
+  background: #17253e;
+  box-shadow: 0 3px 12px #10255224;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 36px;
+  white-space: nowrap;
+}
+.question-pull.next .pull-label {
+  left: auto;
+  right: 0;
+}

@@ -3,6 +3,7 @@ package com.qinleilxl.shangan;
 import android.app.Activity;
 import android.net.Uri;
 import android.os.Build;
+import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.webkit.WebMessage;
@@ -37,6 +38,11 @@ final class TabletView extends WebView {
             @Override public void onMessage(WebMessagePort port, WebMessage message) {
                 if (port != channel) return;
                 String data = message.getData();
+                if ("question-turn".equals(data)) {
+                    performHapticFeedback(Build.VERSION.SDK_INT >= 30
+                            ? HapticFeedbackConstants.GESTURE_END : HapticFeedbackConstants.CLOCK_TICK);
+                    return;
+                }
                 testing = "test".equals(data);
                 if ("background".equals(data)) {
                     owner.moveTaskToBack(true);
