@@ -4,9 +4,11 @@
 
 [原生界面预览](./Preview.png)使用两道原创体验题中的第一题。它由 macOS 上的 SwiftUI 渲染，滚动区域在预览中展开，红线和荧光笔是测试笔迹。实际布局和触控以 iPad 为准。
 
-## iPad 2.4.4（39）
+## iPad 2.4.4（40）
 
-**[下载 iPad 2.4.4 的 Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/Shangan-iPad-2.4.4.zip)**。解压后打开 `iPad/Shangan.xcodeproj`，按下方步骤自行签名。TestFlight 可用版本以测试页为准。
+**[下载 iPad 2.4.4（40）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/ipad-v2.4.4-40/Shangan-iPad-2.4.4-40.zip)**。解压后打开 `iPad/Shangan.xcodeproj`，按下方步骤自行签名。
+
+最低系统为 **iPadOS 16.0**。这一版适配了旧系统上的画笔设置、地区选择和离线题库解压。原有题库无需重新导入。
 
 在题面单指左滑到下一题，右滑回上一题。看到提示后继续滑动即可切题，提前松开会回弹。首尾题显示边界提示。iPad 机身不提供振动反馈。Apple Pencil 仍用于批注，用手指书写时先切回浏览模式再滑动。
 
@@ -14,9 +16,11 @@
 
 在 iPad 上安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，用 Safari 打开[上岸手记 iPad 公开测试](https://testflight.apple.com/join/X85dnRyP)，点「接受」并安装。无需输入兑换码。已加入的用户可在 TestFlight 直接更新，请保留原应用和本机数据。
 
+如果你的 iPad 运行 iPadOS 16，请确认 TestFlight 显示 2.4.4（40）或更新版本。构建 39 和 37 仍要求 iPadOS 17，公开测试可用版本以 TestFlight 页面为准。
+
 ## 从 Mac 安装到 iPad
 
-需要一台安装了 [Xcode](https://apps.apple.com/cn/app/xcode/id497799835) 的 Mac，以及运行 iPadOS 17 或更高版本的 iPad。
+需要一台安装了 [Xcode](https://apps.apple.com/cn/app/xcode/id497799835) 的 Mac，以及运行 iPadOS 16.0 或更高版本的 iPad。连接 iPadOS 16 真机调试前，请在 [Apple 兼容表](https://developer.apple.com/xcode/system-requirements/) 核对 Device Support 一栏。Xcode 27.2 可以编译目标系统为 16.0 的应用，但直连调试和模拟器要求 17 及以上。
 
 1. 在 Mac 上[下载仓库源码](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip)并解压。首次启动 Xcode 时按提示安装 iOS 组件，打开 `iPad/Shangan.xcodeproj`。
 2. 用数据线连接 iPad，按提示信任这台 Mac 并开启开发者模式。
@@ -116,6 +120,10 @@ node tests/ink-browser.mjs
 模考计时的模拟器回归使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 iPad/tools/test-clock-ui.py <模拟器 UDID>`，通过临时的本地 Worker 验证空白退出、学习记录、跨后台续答、重新开始和严格模考，不改动真实学习记录。
 
 在上述模拟器计时测试命令末尾加上 `--guest` 可单独检查 WebKit 游客续答、模拟登录和合并。此测试使用本地模拟身份，不能验证真实的第三方登录。
+
+两组界面测试都可在运行命令前加 `SHANGAN_TEST_IPADOS16=1`。测试脚本仅在临时副本中启用 16.0 兼容代码。验证旧系统的实际表现仍需相应版本的设备或模拟器。
+
+在完整仓库根目录运行 `node scripts/offline-web.mjs --ipad-only` 可重新生成离线组件。准备好 `data/offline/Shangan.bank` 后，运行 `node tests/ipad-offline.mjs` 检查不同 WebKit 接口下的题库读取、作答与笔迹恢复。
 
 防误触需要在真机上补测。用 Apple Pencil 在长题上连续写字，分别试着先放掌根再落笔、书写中途放下和抬起掌根。确认纸面不跟着移动、笔迹没有跨页长线，抬笔后仍可单指滚动和双指双击撤销。
 

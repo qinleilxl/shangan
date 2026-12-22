@@ -48,7 +48,7 @@ struct InkHistoryReader: View {
         Button("历史笔迹（\(attempts.count)）") { versions = true }
           .disabled(loading || attempts.isEmpty)
           .accessibilityIdentifier("ink.versions")
-          .popover(isPresented: $versions) {
+          .studyPopover(isPresented: $versions) {
             ScrollView {
               VStack(alignment: .leading, spacing: 0) {
                 Text("选择作答记录").font(.headline).padding(.bottom, 10)
@@ -74,7 +74,6 @@ struct InkHistoryReader: View {
                 }
               }.padding(18)
             }.frame(width: 332, height: min(440, 74 + 78 * CGFloat(attempts.count)))
-              .presentationCompactAdaptation(.popover)
           }
       }.padding(.horizontal, 14).frame(height: 60)
       Divider()
@@ -177,21 +176,21 @@ struct Workspace: View {
         }
       }
     }
-    .onChange(of: readyQuestion, initial: true) { _, question in
+    .onStudyChange(of: readyQuestion, initial: true) { question in
       if let question { app.startClock(id: exam.id, question: question) }
     }
-    .onChange(of: phase) { _, phase in
+    .onStudyChange(of: phase) { phase in
       if phase != .active { app.hideClock(id: exam.id) }
     }
     .onDisappear { app.hideClock(id: exam.id) }
-    .onChange(of: app.clockState) { _, state in
+    .onStudyChange(of: app.clockState) { state in
       if state == .running { now = Date() }
     }
     .task(id: q.id) {
       showMaterial = true
       await notes.open()
     }
-    .onChange(of: app.syncConflict?.number) { _, number in
+    .onStudyChange(of: app.syncConflict?.number) { number in
       if number != nil { answerConflict = true }
     }
     .onReceive(timer) { time in
@@ -376,11 +375,11 @@ struct Workspace: View {
       )
       .frame(width: 44, height: 44).contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityLabel(app.syncIssue ?? notes.status)
-      .popover(isPresented: $status) {
+      .studyPopover(isPresented: $status) {
         VStack(alignment: .leading, spacing: 12) {
           StudyLabel(app.syncIssue ?? app.draftStatus, icon: "ink-ListChecks")
           StudyLabel(!app.site.cloud && !notes.failed && !pending ? "笔迹保存在本机" : notes.status, icon: "ink-FountainPen")
-        }.font(.callout).padding(20).presentationCompactAdaptation(.popover)
+        }.font(.callout).padding(20)
       }
   }
 
@@ -591,10 +590,6 @@ extension View {
     self.foregroundStyle(Palette.ink).tint(ToolPalette.blue)
       .environment(\.colorScheme, .light)
       .background(ToolPalette.panel)
-      .presentationCompactAdaptation(.popover)
-      #if os(iOS)
-        .presentationBackground(ToolPalette.panel)
-      #endif
   }
 }
 
@@ -650,8 +645,8 @@ struct BrushShelf: View {
               .accessibilityHint(selected ? "轻点以自选颜色" : "设为笔迹颜色")
               .accessibilityAddTraits(selected ? .isSelected : [])
             }
-          }.popover(isPresented: $colorMenu, arrowEdge: .top) {
-            BrushColors().padding(16).frame(width: 348).toolPanel()
+          }.studyPopover(isPresented: $colorMenu, panel: ToolPalette.panel) {
+            BrushColors().environmentObject(pen).padding(16).frame(width: 348).toolPanel()
           }
         }
         Spacer(minLength: 4)
@@ -663,15 +658,15 @@ struct BrushShelf: View {
           .accessibilityIdentifier("ink.redo").accessibilityHint("也可在答题纸上三指双击")
           .disabled(!notes.canRedo).opacity(notes.canRedo ? 1 : 0.35)
         icon("纸张与手势", "ink-NotebookPen", selected: paperMenu) { paperMenu.toggle() }
-          .popover(isPresented: $paperMenu, arrowEdge: .top) {
-            PaperOptions().toolPanel()
+          .studyPopover(isPresented: $paperMenu, panel: ToolPalette.panel) {
+            PaperOptions().environmentObject(pen).toolPanel()
           }
       }
       .padding(.horizontal, available > 910 ? 18 : 8)
       .frame(minWidth: available, minHeight: 50)
     }
     .frame(height: 50).background(ToolPalette.bar).buttonStyle(.plain)
-    .onChange(of: pen.instrument) { _, _ in
+    .onStudyChange(of: pen.instrument) { _ in
       menu = nil
       sizeMenu = nil
       colorMenu = false
@@ -708,12 +703,12 @@ struct BrushShelf: View {
       }
     }
     // Each tool owns its own presentation anchor, including after a Pencil double tap.
-    .popover(
+    .studyPopover(
       isPresented: Binding(
         get: { menu == tool },
-        set: { if !$0 && menu == tool { menu = nil } }), arrowEdge: .top
+        set: { if !$0 && menu == tool { menu = nil } }), panel: ToolPalette.panel
     ) {
-      BrushOptions().toolPanel()
+      BrushOptions().environmentObject(pen).environmentObject(notes).toolPanel()
     }
   }
 
@@ -740,10 +735,10 @@ struct BrushShelf: View {
       }
       .accessibilityLabel("粗细 \(String(format: "%.1f", width)) 点")
       .accessibilityAddTraits(pen.slot == index ? .isSelected : [])
-      .popover(
+      .studyPopover(
         isPresented: Binding(
           get: { sizeMenu == index },
-          set: { if !$0 && sizeMenu == index { sizeMenu = nil } }), arrowEdge: .top
+          set: { if !$0 && sizeMenu == index { sizeMenu = nil } }), panel: ToolPalette.panel
       ) {
         BrushSlider("粗细", value: $pen.thickness, range: pen.nib.range, step: 0.1)
           .padding(18).frame(width: 285).toolPanel()
@@ -796,7 +791,7 @@ private struct ColorDot: View {
       .overlay(Circle().strokeBorder(Palette.ink.opacity(0.18), lineWidth: 0.7))
       .overlay {
         if selected {
-          let c = color.resolve(in: EnvironmentValues())
+          let c = color.brushRGB
           let light = 0.3 * c.red + 0.59 * c.green + 0.11 * c.blue > 0.58
           StudyIcon("ink-ChevronDown", size: 9)
             .foregroundStyle(light ? Color.black : Color.white)
@@ -813,7 +808,7 @@ private struct BrushColors: View {
     Binding(
       get: { Color(hex: pen.color) },
       set: { value in
-        let c = value.resolve(in: EnvironmentValues())
+        let c = value.brushRGB
         func byte(_ x: Float) -> Int { Int((min(1, max(0, x)) * 255).rounded()) }
         pen.color = String(format: "#%02X%02X%02X", byte(c.red), byte(c.green), byte(c.blue))
       })

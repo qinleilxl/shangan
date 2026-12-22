@@ -441,6 +441,10 @@ import XCTest
     picker.tap()
     visibleSelection(target)
     choose(original)
+    // A popover anchor in the toolbar must leave split-view navigation working.
+    tap("模拟考试")
+    XCTAssertTrue(button("日常模考").waitForExistence(timeout: 8))
+    XCTAssertTrue(button("日常模考").isSelected)
   }
 
   func testNotebookFilterControls() {

@@ -33,7 +33,7 @@ for kind in ('project','target'):
     configs=[]
     for name in ('Debug','Release'):
         if kind=='project':
-            settings={'SDKROOT':'iphoneos','SWIFT_VERSION':'5.0','IPHONEOS_DEPLOYMENT_TARGET':'17.0','CLANG_ENABLE_MODULES':'YES','SWIFT_OPTIMIZATION_LEVEL':'-Onone' if name=='Debug' else '-O','ENABLE_USER_SCRIPT_SANDBOXING':'YES'}
+            settings={'SDKROOT':'iphoneos','SWIFT_VERSION':'5.0','IPHONEOS_DEPLOYMENT_TARGET':'16.0','CLANG_ENABLE_MODULES':'YES','SWIFT_OPTIMIZATION_LEVEL':'-Onone' if name=='Debug' else '-O','ENABLE_USER_SCRIPT_SANDBOXING':'YES'}
             if name=='Debug':settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS']='DEBUG $(inherited)'
         else:
             settings={
@@ -41,7 +41,7 @@ for kind in ('project','target'):
                 'GENERATE_INFOPLIST_FILE':'YES','INFOPLIST_KEY_CFBundleDisplayName':'上岸手记',
                 'INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES','INFOPLIST_FILE':'Shangan/Resources/Launch.plist',
                 'INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad':'UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown',
-                'PRODUCT_NAME':'Shangan','CODE_SIGN_STYLE':'Automatic','CURRENT_PROJECT_VERSION':'39','MARKETING_VERSION':'2.4.4',
+                'PRODUCT_NAME':'Shangan','CODE_SIGN_STYLE':'Automatic','CURRENT_PROJECT_VERSION':'40','MARKETING_VERSION':'2.4.4',
                 'SUPPORTED_PLATFORMS':'iphoneos iphonesimulator','TARGETED_DEVICE_FAMILY':'2','SUPPORTS_MACCATALYST':'NO',
                 'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks'}
         raw=' '.join(k+' = '+quote(v)+';' for k,v in settings.items())

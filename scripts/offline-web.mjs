@@ -22,9 +22,16 @@ const options = {
 const native = await build({
   ...options,
   entryPoints: [guest],
+  target: 'ios16',
+  inject: ['./scripts/ipad-webkit.mjs'],
+  footer: { js: '/*! fflate\n' + (await readFile('node_modules/fflate/LICENSE', 'utf8')) + '*/' },
   define: { ...options.define, __SHANGAN_TABLET__: 'true' },
 })
+// esbuild can turn lookbehind literals into RegExp constructors, but cannot make them work on 16.0.
+if (/\(\?<[!=]/.test(native.outputFiles[0].text))
+  throw Error('The iPad runtime requires a lookbehind-free bundle')
 await writeFile('iPad/Shangan/Resources/Offline.txt', native.outputFiles[0].text)
+if (process.argv.includes('--ipad-only')) process.exit(0)
 const images = {}
 for (const name of [
   'chongqing.webp',

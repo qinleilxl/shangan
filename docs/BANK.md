@@ -40,7 +40,7 @@
 
 ### iPad
 
-1. 在 Mac 上按 [Xcode 安装指南](https://github.com/qinleilxl/shangan/blob/main/iPad/README.md)编译并安装到 iPad。需要 iPadOS 17 或更高版本。
+1. 在 Mac 上按 [Xcode 安装指南](https://github.com/qinleilxl/shangan/blob/main/iPad/README.md)编译并安装到 iPad。2.4.4（40）起支持 iPadOS 16.0 及以上。
 2. 把单独下载的 `Shangan.bank` 保存到「文件 → 我的 iPad」。在上岸手记点「导入离线题库」，选中该文件，等待导入完成。侧栏会显示题库版本。
 
 ### 电脑离线网页

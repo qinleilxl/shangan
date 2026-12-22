@@ -10,6 +10,19 @@ enum Palette {
   static let good = Color(hex: "#048566"), bad = Color(hex: "#C23D46")
 }
 extension View {
+  // The clock, lesson navigation and formula sizing also need their first value.
+  @ViewBuilder
+  func onStudyChange<Value: Equatable>(
+    of value: Value, initial: Bool = false, _ action: @escaping (Value) -> Void
+  ) -> some View {
+    if #available(iOS 17.0, macOS 14.0, *) {
+      onChange(of: value, initial: initial) { _, newValue in action(newValue) }
+    } else {
+      onChange(of: value, perform: action)
+        .onAppear { if initial { action(value) } }
+    }
+  }
+
   func paper(_ radius: CGFloat = 16) -> some View {
     background(Palette.paper, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
       .overlay(
@@ -63,13 +76,21 @@ extension View {
 private struct LoadingDots: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 3
+  @State private var phase = 0
 
   var body: some View {
     Group {
       if reduceMotion { dots(active: nil) }
-      else {
+      else if #available(iOS 17.0, macOS 14.0, *) {
         PhaseAnimator([0, 1, 2]) { active in dots(active: active) }
           animation: { _ in .easeInOut(duration: 0.38) }
+      } else {
+        dots(active: phase).task {
+          while !Task.isCancelled {
+            withAnimation(.easeInOut(duration: 0.38)) { phase = (phase + 1) % 3 }
+            do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
+          }
+        }
       }
     }.alignmentGuide(.lastTextBaseline) { $0[.bottom] }
   }
@@ -92,7 +113,14 @@ struct IndexTabs<Value: Hashable>: View {
   let label: (Value) -> String
   @FocusState private var focused: Value?
 
-  private func tab(_ value: Value) -> some View {
+  private func move(from value: Value, by step: Int) {
+    guard let index = choices.firstIndex(of: value) else { return }
+    let next = choices[(index + step + choices.count) % choices.count]
+    selection = next
+    focused = next
+  }
+
+  private func tabButton(_ value: Value) -> some View {
     let selected = value == selection
     let shape = UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 0,
       bottomTrailingRadius: 0, topTrailingRadius: 12)
@@ -115,14 +143,37 @@ struct IndexTabs<Value: Hashable>: View {
       .contentShape(Rectangle())
     }.buttonStyle(.plain).focused($focused, equals: value)
       .accessibilityLabel(label(value)).accessibilityAddTraits(selected ? .isSelected : [])
-      .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
-        guard press.modifiers.isEmpty, let index = choices.firstIndex(of: value) else { return .ignored }
-        let step = press.key == .leftArrow ? -1 : 1
-        let next = choices[(index + step + choices.count) % choices.count]
-        selection = next
-        focused = next
-        return .handled
+  }
+
+  @available(iOS 17.0, macOS 14.0, *)
+  private func tabWithKeyPress(_ value: Value) -> some View {
+    tabButton(value).onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+      guard press.modifiers.isEmpty else { return .ignored }
+      move(from: value, by: press.key == .leftArrow ? -1 : 1)
+      return .handled
+    }
+  }
+
+  @ViewBuilder private func tab(_ value: Value) -> some View {
+    #if os(iOS)
+      if #available(iOS 17.0, *) {
+        tabWithKeyPress(value)
+      } else {
+        // Shortcuts are scene-wide on 16. Register them only for the focused tab.
+        tabButton(value).background {
+          if focused == value {
+            Group {
+              Button { move(from: value, by: -1) } label: { Color.clear }
+                .keyboardShortcut(.leftArrow, modifiers: [])
+              Button { move(from: value, by: 1) } label: { Color.clear }
+                .keyboardShortcut(.rightArrow, modifiers: [])
+            }.frame(width: 0, height: 0).accessibilityHidden(true)
+          }
+        }
       }
+    #else
+      tabWithKeyPress(value)
+    #endif
   }
 
   var body: some View {
@@ -391,7 +442,7 @@ struct FormulaBlock: View {
     HTMLView(content: source, size: size, width: width, height: $height, onReady: onReady)
       .frame(height: height).background(
         GeometryReader { proxy in
-          Color.clear.onChange(of: proxy.size.width, initial: true) { _, new in width = new }
+          Color.clear.onStudyChange(of: proxy.size.width, initial: true) { new in width = new }
         })
   }
 }

@@ -62,11 +62,11 @@ with tempfile.TemporaryDirectory(prefix='shangan-bank-test-') as tmp:
     (app / 'Info.plist').write_bytes(plistlib.dumps(dict(
         CFBundleIdentifier=bundle, CFBundleName='BankCheck', CFBundleExecutable='BankCheck',
         CFBundleVersion='1', CFBundleShortVersionString='1.0', CFBundlePackageType='APPL',
-        MinimumOSVersion='17.0', UIDeviceFamily=[2], UILaunchScreen={})))
+        MinimumOSVersion='16.0', UIDeviceFamily=[2], UILaunchScreen={})))
     shutil.copyfile(src / 'Resources/Offline.txt', app / 'Offline.txt')
     sources = sorted(src.glob('*.swift'))
     subprocess.run(['xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-parse-as-library',
-                    '-swift-version', '5', '-target', os.uname().machine + '-apple-ios17.0-simulator',
+                    '-swift-version', '5', '-target', os.uname().machine + '-apple-ios16.0-simulator',
                     '-D', 'SNAPSHOT', *sources, root / 'iPad/Tests/BankModes.swift',
                     '-o', app / 'BankCheck'], check=True)
     subprocess.run(['codesign', '-s', '-', app], check=True)

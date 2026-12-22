@@ -112,6 +112,26 @@ import XCTest
     }
   }
 
+  func testPenSettingsReopen() throws {
+    continueAfterFailure = false
+    try start(fingerDrawing: true)
+    let tool = app.buttons["书写笔"].firstMatch
+    let close = app.buttons["关闭设置"].firstMatch
+    let fountain = app.buttons["钢笔"].firstMatch
+    tool.tap()
+    XCTAssertTrue(fountain.waitForExistence(timeout: 5))
+    fountain.tap()
+    XCTAssertTrue(fountain.isSelected)
+    close.tap()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 4))
+    tool.tap()
+    XCTAssertTrue(fountain.waitForExistence(timeout: 5))
+    XCTAssertTrue(fountain.isSelected)
+    close.tap()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 4))
+    print("HISTORY pen settings preserved selection across dismissal and reopening")
+  }
+
   func testHistory() throws {
     continueAfterFailure = true
     try start(fingerDrawing: true)

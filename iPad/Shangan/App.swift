@@ -99,7 +99,7 @@ import UniformTypeIdentifiers
           site.start()
         }
       }
-      .onChange(of: site.connected) { _, connected in
+      .onStudyChange(of: site.connected) { connected in
         if connected && !app.localPractice { app.sync(automatically: true) }
         if !connected { app.clearLibrary() }
       }
@@ -110,7 +110,7 @@ import UniformTypeIdentifiers
           await app.checkLibraryUpdates()
         }
       }
-      .onChange(of: phase) { _, p in
+      .onStudyChange(of: phase) { p in
         if p == .background { app.persist() }
         if p == .active && site.connected && !app.localPractice && !app.reporting
           && app.exam?.usesClock != true
@@ -312,7 +312,7 @@ private struct RegionPicker: View {
       }
     }.buttonStyle(LibraryToolStyle(region: true))
       .accessibilityLabel("备考地区").accessibilityValue(current).accessibilityIdentifier("region.picker")
-      .popover(isPresented: $presented) {
+      .studyPopover(isPresented: $presented) {
         VStack(alignment: .leading, spacing: 8) {
           Text("选择备考地区").font(.headline).padding(.horizontal, 14)
           ScrollViewReader { reader in
@@ -343,7 +343,7 @@ private struct RegionPicker: View {
           }
           if let error { Text(error).font(.footnote).foregroundStyle(Palette.bad).padding(.horizontal, 14) }
         }.padding(.vertical, 12).frame(width: 230, height: 336)
-          .background(Palette.paper).presentationCompactAdaptation(.popover)
+          .background(Palette.paper)
       }
   }
 

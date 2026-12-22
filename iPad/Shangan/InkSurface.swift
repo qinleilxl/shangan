@@ -97,7 +97,15 @@ extension CAShapeLayer {
 
   private func group(_ brush: Brush) -> CALayer { brush.belowText ? lower : upper }
   private func color(_ brush: Brush) -> CGColor {
-    Color(hex: brush.color).opacity(brush.opacity).resolve(in: EnvironmentValues()).cgColor
+    let color = Color(hex: brush.color).opacity(brush.opacity)
+    if #available(iOS 17.0, macOS 14.0, *) {
+      return color.resolve(in: EnvironmentValues()).cgColor
+    }
+    #if os(iOS)
+      return UIColor(color).cgColor
+    #else
+      return NSColor(color).cgColor
+    #endif
   }
   private func make(_ line: Stroke, rect: CGRect) -> CAShapeLayer {
     let brush = Brush(line)

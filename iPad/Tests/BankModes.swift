@@ -42,17 +42,24 @@ private struct BankCheck {
     let script = """
     const fixture = \(fixture);
     const mode = '\(mode)';
+    // Exercise the 16.0 WebKit fallbacks during import. The cold restart then
+    // verifies that the same records can be opened with the system APIs.
+    if (mode === 'guest') {
+      delete window.DecompressionStream;
+      delete Response.json;
+    }
+    const json = value => new Response(JSON.stringify(value), {headers: {'Content-Type': 'application/json'}});
     window.requests = [];
     window.fetch = async (input, init) => {
       const path = new URL(input, location.href).pathname;
       requests.push(path);
       if (mode === 'blocked') return new Response('', {status:403});
-      if (path === '/auth/me') return Response.json(mode === 'cloud'
+      if (path === '/auth/me') return json(mode === 'cloud'
         ? {user:'test',account:'account-test',cloud:true} : {user:null,cloud:false});
-      if (path === '/library/catalogue') return Response.json(fixture.catalogue);
-      if (path === '/library/questions') return Response.json([fixture.question]);
+      if (path === '/library/catalogue') return json(fixture.catalogue);
+      if (path === '/library/questions') return json([fixture.question]);
       if (path === '/api/probe' && init.headers['X-Study-Account'] === 'account-test')
-        return Response.json({source:'cloud'});
+        return json({source:'cloud'});
       throw new Error('Unexpected network request');
     };
     """
@@ -123,11 +130,14 @@ private struct BankCheck {
       "id": session.id, "pos": 0, "choice": "A", "mark": true
     ])
     let _: [String] = try await site.request("/api/star", body: ["id": q, "enabled": true])
-    let stroke: [String: Any] = ["id": "p1", "tool": "pen", "area": "stem", "width": 3,
+    let stroke: [String: Any] = ["id": "p1", "tool": "fountainPen", "area": "stem", "width": 3,
+                                "tip": 0.75, "sensitivity": 0.25,
                                 "color": "#002244", "points": [[0.1, 0.2, 0.4], [0.4, 0.5, 0.6]]]
     let saved: InkSnapshot = try await site.request("/api/ink", body: [
       "id": session.id, "question": q, "revision": "", "strokes": [stroke]
     ])
+    try check(saved.strokes.first?.tool == "fountainPen" && saved.strokes.first?.tip == 0.75 &&
+              saved.strokes.first?.sensitivity == 0.25, "Lost pen settings")
     try check(try await calls().isEmpty, "Local mode made a request")
     let path = Service.path("/api/session", ["id": session.id])
     site.useOnline()

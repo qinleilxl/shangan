@@ -31,6 +31,7 @@ struct Library: View {
   @State private var year = 0
   @State private var subject = "全部"
   @State private var query = ""
+  @State private var savedViewportHeight: CGFloat?
   @State private var goal = 20
   @State private var settingGoal = false
   var papers: [Paper] {
@@ -56,8 +57,8 @@ struct Library: View {
           }
         }
       }
-      .onChange(of: app.methodResume?.id, initial: true) { _, _ in resumeMethod() }
-      .onChange(of: app.methodCatalogue) { _, _ in resumeMethod() }
+      .onStudyChange(of: app.methodResume?.id, initial: true) { _ in resumeMethod() }
+      .onStudyChange(of: app.methodCatalogue) { _ in resumeMethod() }
     } else if route == .history {
       NavigationStack {
         libraryList.navigationDestination(isPresented: Binding(
@@ -124,7 +125,8 @@ struct Library: View {
             ForEach(papers) { row($0) }
           case .wrong, .stars:
             SavedQuestions(
-              wrong: route == .wrong, count: route == .wrong ? home.wrong.count : home.stars.count)
+              wrong: route == .wrong, count: route == .wrong ? home.wrong.count : home.stars.count,
+              viewportHeight: savedViewportHeight)
           case .history:
             if home.recent.isEmpty { StationeryState("完成第一组练习后，这里就会有学习记录。") }
             ForEach(home.recent) { recent in
@@ -135,6 +137,7 @@ struct Library: View {
           .frame(maxWidth: .infinity)
           .id("libraryTop")
       }
+        .measureSavedViewport(route: route, height: $savedViewportHeight)
         .overlay(alignment: .bottomTrailing) {
           if route == .methods && showMethodTop {
             Button {
@@ -384,17 +387,17 @@ private struct MethodLibrary: View {
             .onGeometryChange(for: Bool.self) { geometry in
               geometry.frame(in: .global).maxY < -160
             } action: { scrolledDown = $0 }
-            .onChange(of: section) { _, _ in
+            .onStudyChange(of: section) { _ in
               query = ""; topic = "全部"; scope = "全部方法"; limit = 20
             }
           HStack {
             TextField("搜索方法", text: $query, prompt: Text("搜方法、别名或编号，如「专项篇 66」"))
               .textFieldStyle(.plain).notebookEntry(search: true).accessibilityIdentifier("method.search")
-              .onChange(of: query) { _, _ in topic = "全部"; limit = 20 }
+              .onStudyChange(of: query) { _ in topic = "全部"; limit = 20 }
             if section == "全部方法" {
               BookmarkMenu(title: "筛选范围", current: scope == "全部方法" ? "全部范围" : scope, selection: $scope) {
                 ForEach(scopes, id: \.self) { Text($0 == "全部方法" ? "全部范围" : $0).tag($0) }
-              }.onChange(of: scope) { _, _ in limit = 20 }
+              }.onStudyChange(of: scope) { _ in limit = 20 }
             }
           }
           if section != "图形推理" {
@@ -806,7 +809,7 @@ private struct MethodQuickPractice: View {
               Button("刷新本题") { change(index, refreshOnly: true) }
             }
           }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
-        }.onChange(of: index) { _, _ in reader.scrollTo("question", anchor: .top) }
+        }.onStudyChange(of: index) { _ in reader.scrollTo("question", anchor: .top) }
       }.background(Palette.ground).studyActivity(activity).navigationBarBackButtonHidden().navigationTitle("逐题练习")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -1138,13 +1141,28 @@ struct MockSetup: View {
     }.frame(maxWidth: .infinity, alignment: .leading).padding(18).paper()
   }
 }
+private extension View {
+  @ViewBuilder func measureSavedViewport(route: Route, height: Binding<CGFloat?>) -> some View {
+    if #available(iOS 17.0, macOS 14.0, *) {
+      self
+    } else if route == .wrong || route == .stars {
+      // The scroll view's proposed size already accounts for the navigation bars.
+      onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height.wrappedValue = $0 }
+    } else {
+      self
+    }
+  }
+}
+
 struct SavedQuestions: View {
   @EnvironmentObject var app: Study
   let wrong: Bool
   let count: Int
+  let viewportHeight: CGFloat?
   var body: some View {
     let list = wrong ? "wrong" : "stars"
-    SavedQuestionPage(page: app.reads.entry("saved/" + list), list: list, count: count)
+    SavedQuestionPage(page: app.reads.entry("saved/" + list), list: list, count: count,
+      viewportHeight: viewportHeight)
   }
 }
 
@@ -1153,11 +1171,12 @@ private struct SavedQuestionPage: View {
   @ObservedObject var page: LibraryResource<SearchResult>
   let list: String
   let count: Int
+  let viewportHeight: CGFloat?
   private var wrong: Bool { list == "wrong" }
   private var hits: [SearchResult.Hit] { page.value?.rows ?? [] }
   var body: some View {
     let initialLoad = count > 0 && page.value == nil && page.error == nil
-    VStack(alignment: .leading, spacing: 14) {
+    let contents = VStack(alignment: .leading, spacing: 14) {
       if count > 0 {
         Button(wrong ? "重练错题（最多 150 题）" : "练习收藏（最多 150 题）") {
           app.begin(["mode": wrong ? "wrong" : "stars"])
@@ -1189,10 +1208,15 @@ private struct SavedQuestionPage: View {
         StationeryState(wrong ? "目前没有待复习的错题。" : "收藏的题目会保存在这里。")
       }
     }
-    .containerRelativeFrame(initialLoad ? .vertical : []) { height, _ in
-      max(0, height - 2 * libraryPadding)
-    }
-    .task(id: ObjectIdentifier(page)) { await load() }
+    Group {
+      if #available(iOS 17.0, macOS 14.0, *) {
+        contents.containerRelativeFrame(initialLoad ? .vertical : []) { height, _ in
+          max(0, height - 2 * libraryPadding)
+        }
+      } else {
+        contents.frame(height: initialLoad ? viewportHeight.map { max(0, $0 - 2 * libraryPadding) } : nil)
+      }
+    }.task(id: ObjectIdentifier(page)) { await load() }
   }
 
   private func fetch(_ offset: Int) async throws -> SearchResult {

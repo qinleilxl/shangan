@@ -27,6 +27,9 @@ enum Nib: String, Codable, CaseIterable {
     case .crayon: "蜡笔"
     }
   }
+  // Only the PencilKit export helpers use these types. The canvas and saved
+  // notes use the same InkShape paths and Nib identifiers on every OS.
+  @available(iOS 17.0, macOS 14.0, *)
   var ink: PKInkingTool.InkType {
     switch self {
     case .monoline, .underline: .monoline
@@ -268,6 +271,28 @@ extension Color {
     self.init(
       .sRGB, red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
       blue: Double(rgb & 255) / 255)
+  }
+
+  var brushRGB: (red: Float, green: Float, blue: Float) {
+    if #available(iOS 17.0, macOS 14.0, *) {
+      let c = resolve(in: EnvironmentValues())
+      return (c.red, c.green, c.blue)
+    }
+    #if os(iOS)
+      // Match the sRGB space of the stored #RRGGBB value, including P3 picks.
+      let color = UIColor(self).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+      let rgb = color.cgColor.converted(
+        to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)
+      if let components = rgb?.components, components.count >= 3 {
+        return (Float(components[0]), Float(components[1]), Float(components[2]))
+      }
+      var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+      color.getRed(&r, green: &g, blue: &b, alpha: &a)
+      return (Float(r), Float(g), Float(b))
+    #else
+      let color = NSColor(self).usingColorSpace(.sRGB) ?? .black
+      return (Float(color.redComponent), Float(color.greenComponent), Float(color.blueComponent))
+    #endif
   }
 }
 
@@ -580,9 +605,11 @@ enum StrokeConversion {
       }, pattern: pattern == .solid ? nil : pattern.rawValue,
       aspect: area == "page" ? rect.height / max(1, rect.width) : nil)
   }
+  @available(iOS 17.0, macOS 14.0, *)
   static func pencil(_ line: Stroke, size: CGSize) -> PKStroke? {
     pieces(line, rect: CGRect(origin: .zero, size: size)).first
   }
+  @available(iOS 17.0, macOS 14.0, *)
   static func pieces(_ line: Stroke, rect: CGRect) -> [PKStroke] {
     let samples = points(line, rect: rect)
     guard !samples.isEmpty else { return [] }

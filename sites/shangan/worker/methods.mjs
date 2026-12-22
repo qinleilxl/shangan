@@ -38,7 +38,8 @@ function reasoningGroups(html) {
   let sentence = ''
   for (const part of html.replace(/<\/p>/gi, ' ').replace(/<p(?:\s[^>]*)?>/gi, '').match(/<[^>]+>|[^<]+/g) || []) {
     if (part.startsWith('<')) { sentence += part; continue }
-    for (const chunk of part.split(/(?<=[。！？；])/u)) {
+    // Keep punctuation on the left without a lookbehind (unavailable in iPadOS 16.0–16.3).
+    for (const chunk of part.match(/[^。！？；]+[。！？；]?|[。！？；]/gu) || []) {
       sentence += chunk
       if (/[。！？；]$/.test(chunk)) { sentences.push(sentence); sentence = '' }
     }

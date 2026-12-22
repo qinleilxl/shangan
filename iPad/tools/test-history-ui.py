@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from simulator_compat import ui_test_target, use_ipados16_fallbacks
 
 root = Path(__file__).resolve().parents[1]
 if len(sys.argv) != 2:
@@ -33,6 +34,7 @@ for config in objs[objs[app]["buildConfigurationList"]]["buildConfigurations"]:
     settings["PRODUCT_BUNDLE_IDENTIFIER"] = "test.shangan.history.sample"
 appsrc = work / "Shangan"
 shutil.copytree(root / "Shangan", appsrc, ignore=shutil.ignore_patterns(".build", ".swiftpm"))
+use_ipados16_fallbacks(appsrc)
 shutil.copyfile(root / "Tests" / "HistoryUI.swift", work / "HistoryUI.swift")
 # A fresh local-only notebook on each launch, with no login and no cloud calls.
 entry = appsrc / "App.swift"
@@ -116,11 +118,12 @@ build = add("build", "PBXBuildFile", fileRef=ref)
 phase = add("sources", "PBXSourcesBuildPhase", buildActionMask="2147483647",
             files=[build], runOnlyForDeploymentPostprocessing="0")
 configs = []
+runner_target = ui_test_target()
 for mode in ("Debug", "Release"):
     settings = dict(
         GENERATE_INFOPLIST_FILE="YES", PRODUCT_BUNDLE_IDENTIFIER="test.shangan.history.ui",
         PRODUCT_NAME="HistoryUI", SDKROOT="iphonesimulator", TARGETED_DEVICE_FAMILY="2",
-        TEST_TARGET_NAME="Shangan", SWIFT_VERSION="5.0",
+        TEST_TARGET_NAME="Shangan", SWIFT_VERSION="5.0", IPHONEOS_DEPLOYMENT_TARGET=runner_target,
     )
     configs.append(add("ui" + mode, "XCBuildConfiguration", name=mode, buildSettings=settings))
 config_list = add("list", "XCConfigurationList", buildConfigurations=configs,

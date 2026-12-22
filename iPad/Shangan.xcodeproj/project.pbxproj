@@ -10,6 +10,7 @@
 		14B46EF44B1F97A508F6C031 /* Notebook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2364AE1C6D060DD4C5D85C82 /* Notebook.swift */; };
 		17CBF8072F59E7761ADF8756 /* Study.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692AC5BEC5A1404547C1B122 /* Study.swift */; };
 		54728B5603371ACB401FD644 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1171E2A026D050B92258C969 /* Models.swift */; };
+		F9A45D838E8C8FA128B2E14D /* StudyPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6AE6D4CF68AD60BE737F7DF /* StudyPopover.swift */; };
 		7CE1A5D6A02054AB2C3B2FCE /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECA5FC8AC3CE8BD6A2A3350 /* Theme.swift */; };
 		9DA8ABCEEEB6216741CB6291 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0476AFC6BAC7B1B1D4090840 /* App.swift */; };
 		9E3DC1A0637566A190CA8507 /* InkEraser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3899CF55B63A9173DAE7C0F8 /* InkEraser.swift */; };
@@ -36,6 +37,7 @@
 		9CE155867BD82A61E11CDB51 /* Resources/chongqing.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = Resources/chongqing.webp; sourceTree = "<group>"; };
 		83AA33EDFFC18056AB6A74CF /* Resources/Offline.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = Resources/Offline.txt; sourceTree = "<group>"; };
 		2603D015261DD215688B1113 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = Resources/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		D6AE6D4CF68AD60BE737F7DF /* StudyPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPopover.swift; sourceTree = "<group>"; };
 		AECA5FC8AC3CE8BD6A2A3350 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		DB4784D9030718BCD1DEC50C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3899CF55B63A9173DAE7C0F8 /* InkEraser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkEraser.swift; sourceTree = "<group>"; };
@@ -81,6 +83,7 @@
 				2603D015261DD215688B1113 /* PrivacyInfo.xcprivacy */,
 				0DEBDFE013B0D1227C4C38E3 /* Site.swift */,
 				692AC5BEC5A1404547C1B122 /* Study.swift */,
+				D6AE6D4CF68AD60BE737F7DF /* StudyPopover.swift */,
 				AECA5FC8AC3CE8BD6A2A3350 /* Theme.swift */,
 				5A404C8C39A7FFF73822FCC4 /* Workspace.swift */,
 			);
@@ -171,6 +174,7 @@
 				A30BC3D9D1418227384F390B /* Pencil.swift in Sources */,
 				D1971E1479C177C27BFEA0E4 /* Site.swift in Sources */,
 				17CBF8072F59E7761ADF8756 /* Study.swift in Sources */,
+				F9A45D838E8C8FA128B2E14D /* StudyPopover.swift in Sources */,
 				7CE1A5D6A02054AB2C3B2FCE /* Theme.swift in Sources */,
 				E82FC5A34A07C6F254C05FE7 /* Workspace.swift in Sources */,
 			);
@@ -184,7 +188,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "上岸手记";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -208,7 +212,7 @@
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				SDKROOT = iphoneos;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -220,7 +224,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "上岸手记";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -244,7 +248,7 @@
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";

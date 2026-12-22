@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from simulator_compat import ui_test_target, use_ipados16_fallbacks
 
 root = Path(__file__).resolve().parents[1]
 guest = sys.argv[2:] == ["--guest"]
@@ -40,6 +41,7 @@ for config in objs[objs[app]["buildConfigurationList"]]["buildConfigurations"]:
         settings["PRODUCT_BUNDLE_IDENTIFIER"] += "." + hashlib.sha1(work.name.encode()).hexdigest()[:10]
 appsrc = work / "Shangan"
 shutil.copytree(root / "Shangan", appsrc, ignore=shutil.ignore_patterns(".build"))
+use_ipados16_fallbacks(appsrc)
 # Bind a fresh instance of the existing test server, with no imported records.
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
@@ -140,11 +142,12 @@ build = add("build", "PBXBuildFile", fileRef=ref)
 phase = add("sources", "PBXSourcesBuildPhase", buildActionMask="2147483647",
             files=[build], runOnlyForDeploymentPostprocessing="0")
 configs = []
+runner_target = ui_test_target()
 for mode in ("Debug", "Release"):
     settings = dict(
         GENERATE_INFOPLIST_FILE="YES", PRODUCT_BUNDLE_IDENTIFIER="test.shangan.clock.ui",
         PRODUCT_NAME="ClockUI", SDKROOT="iphonesimulator", TARGETED_DEVICE_FAMILY="2",
-        TEST_TARGET_NAME="Shangan", SWIFT_VERSION="5.0",
+        TEST_TARGET_NAME="Shangan", SWIFT_VERSION="5.0", IPHONEOS_DEPLOYMENT_TARGET=runner_target,
     )
     configs.append(add("ui" + mode, "XCBuildConfiguration", name=mode, buildSettings=settings))
 config_list = add("list", "XCConfigurationList", buildConfigurations=configs,
