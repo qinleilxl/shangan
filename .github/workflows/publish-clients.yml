@@ -1,0 +1,44 @@
+name: Publish Shangan clients 1.2.7 and 2.4.4
+on:
+  push:
+    branches: [publish/clients-1.2.7-2.4.4]
+permissions:
+  contents: write
+concurrency: shangan-clients-127-244
+jobs:
+  publish:
+    if: github.repository == 'qinleilxl/shangan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TARGET: f330700e18da2be9c66328c06a7ae31bc905fa24
+      TAG: android-v1.2.7
+    steps:
+      - name: Verify source tag and release inputs
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=4 origin "$GITHUB_SHA" "refs/tags/$TAG:refs/tags/$TAG"
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse "$TAG^{commit}")" = "$TARGET"
+          git merge-base --is-ancestor "$TARGET" "$GITHUB_SHA"
+      - name: Check the client packages and unchanged 2027 bank
+        run: |
+          set -euo pipefail
+          while read -r asset; do
+            curl --fail --location --silent --show-error --retry 4 --output "payload/$asset" "https://github.com/$GITHUB_REPOSITORY/releases/download/bank-2027-cc907d26ce/$asset"
+          done <previous-assets.txt
+          (cd payload && sha256sum --check SHA256SUMS.txt)
+          mkdir -p data/offline
+          ln payload/Shangan.bank data/offline/Shangan.bank
+          node scripts/verify-bank.mjs
+      - name: Publish verified APK, Xcode project, offline web and question bank
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" payload/* --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "上岸手记 · 三端滑动切题 · Android 1.2.7、iPad 2.4.4、Web" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,url \
+            --jq 'select(.isDraft == false and .isPrerelease == false and (.assets | length == 12)) | .url' | grep -F "/releases/tag/$TAG"
