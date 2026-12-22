@@ -1,0 +1,42 @@
+name: Publish Shangan iPad 2.4.4 (40)
+on:
+  push:
+    branches: [publish/ipad-2.4.4-40]
+permissions:
+  contents: write
+concurrency: shangan-ipad-244-40
+jobs:
+  publish:
+    if: github.repository == 'qinleilxl/shangan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      TARGET: 838ce357bf5b3ef492605412917e881f28ad6288
+      TAG: ipad-v2.4.4-40
+      ZIP: Shangan-iPad-2.4.4-40.zip
+    steps:
+      - name: Package only public source from the verified tag
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=4 origin "$GITHUB_SHA" "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git rev-parse "$TAG^{commit}")" = "$TARGET"
+          git merge-base --is-ancestor "$TARGET" "$GITHUB_SHA"
+          git show "$GITHUB_SHA:notes.md" >notes.md
+          git archive --format=zip --output="$ZIP" "$TARGET" ARTWORK.md LICENSE docs/BANK.md iPad
+          unzip -tq "$ZIP"
+          unzip -p "$ZIP" iPad/Shangan.xcodeproj/project.pbxproj >project.pbxproj
+          test "$(grep -Fc 'IPHONEOS_DEPLOYMENT_TARGET = 16.0;' project.pbxproj)" = 2
+          test "$(grep -Fc 'CURRENT_PROJECT_VERSION = 40;' project.pbxproj)" = 2
+          if grep -q DEVELOPMENT_TEAM project.pbxproj; then exit 1; fi
+          sha256sum "$ZIP" > SHA256SUMS.txt
+      - name: Publish iPad source and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$ZIP" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "上岸手记 · iPad 2.4.4（40）支持 iPadOS 16.0" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,url \
+            --jq 'select(.isDraft == false and .isPrerelease == false and (.assets | length == 2)) | .url' | grep -F "/releases/tag/$TAG"
