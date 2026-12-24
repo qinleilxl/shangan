@@ -1,0 +1,46 @@
+name: Publish Shangan clients 1.2.8 and 2.4.5 (41)
+on:
+  push:
+    branches: [publish/clients-1.2.8-2.4.5]
+permissions:
+  contents: write
+concurrency: shangan-clients-128-245-41
+jobs:
+  publish:
+    if: github.repository == 'qinleilxl/shangan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      TARGET: d15676c7c5d8b064c6019cdd61a8c4702f3b5ed2
+      TAG: android-v1.2.8
+      ZIP: Shangan-iPad-2.4.5-41.zip
+      APK: ShanganPad-1.2.8.apk
+    steps:
+      - name: Verify source, client packages and release checksums
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=4 origin "$GITHUB_SHA" "refs/tags/$TAG:refs/tags/$TAG"
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse "$TAG^{commit}")" = "$TARGET"
+          test "$(git rev-parse HEAD^)" = "$TARGET"
+          cd payload
+          sha256sum --check SHA256SUMS.txt
+          unzip -tq "$APK"
+          unzip -tq "$ZIP"
+          test "$(unzip -z "$ZIP" | tail -1)" = "$TARGET"
+          unzip -p "$ZIP" iPad/Shangan.xcodeproj/project.pbxproj >project.pbxproj
+          test "$(grep -Fc 'IPHONEOS_DEPLOYMENT_TARGET = 16.0;' project.pbxproj)" = 2
+          test "$(grep -Fc 'CURRENT_PROJECT_VERSION = 41;' project.pbxproj)" = 2
+          test "$(grep -Fc 'MARKETING_VERSION = 2.4.5;' project.pbxproj)" = 2
+          if grep -q DEVELOPMENT_TEAM project.pbxproj; then exit 1; fi
+      - name: Publish signed Android APK and iPad Xcode project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "payload/$APK" "payload/$ZIP" payload/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "上岸手记 · 平板大字、独立纸色与夜间模式 · Android 1.2.8、iPad 2.4.5（41）" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,url \
+            --jq 'select(.isDraft == false and .isPrerelease == false and (.assets | length == 3)) | .url' | grep -F "/releases/tag/$TAG"
