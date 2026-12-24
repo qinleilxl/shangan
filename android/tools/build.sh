@@ -15,7 +15,7 @@ case "${1:-debug}" in
     mode=--debug-mode
     ;;
   release)
-    apk=ShanganPad-1.2.7.apk
+    apk=ShanganPad-1.2.8.apk
     key="${SHANGAN_KEYSTORE:?Set SHANGAN_KEYSTORE to an absolute path}"
     password="file:${SHANGAN_PASSWORD_FILE:?Set SHANGAN_PASSWORD_FILE to an absolute path}"
     mode=
@@ -30,7 +30,7 @@ node tools/bundle.mjs "$work/assets"
 "$bt/aapt2" compile --dir "$src/res" -o "$work/res.zip"
 sed 's/<manifest /<manifest package="com.qinleilxl.shangan" /' "$src/AndroidManifest.xml" > "$work/AndroidManifest.xml"
 "$bt/aapt2" link -I "$platform" -A "$work/assets" -o "$work/app.apk" --java "$work" \
-  --min-sdk-version 26 --target-sdk-version 35 --version-code 11 --version-name 1.2.7 ${mode:+"$mode"} \
+  --min-sdk-version 26 --target-sdk-version 35 --version-code 12 --version-name 1.2.8 ${mode:+"$mode"} \
   --manifest "$work/AndroidManifest.xml" "$work/res.zip"
 javac --release 17 -encoding UTF-8 -classpath "$platform" -d "$work/classes" \
   "$work"/com/qinleilxl/shangan/R.java "$src"/java/com/qinleilxl/shangan/*.java

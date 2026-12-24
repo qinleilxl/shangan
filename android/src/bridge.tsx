@@ -5,6 +5,20 @@ export const connected = () => !!port
 export function questionFeedback() {
   port?.postMessage('question-turn')
 }
+export function setDarkBars(dark: boolean) {
+  port?.postMessage(dark ? 'bars-dark' : 'bars-light')
+}
+let nativeDark: boolean | undefined
+const systemMedia = matchMedia('(prefers-color-scheme: dark)')
+export const systemDark = () => nativeDark ?? systemMedia.matches
+export function observeSystemTheme(listener: () => void) {
+  systemMedia.addListener(listener)
+  window.addEventListener('system-theme', listener)
+  return () => {
+    systemMedia.removeListener(listener)
+    window.removeEventListener('system-theme', listener)
+  }
+}
 let bounds = 'off'
 export function setPaper(value: string) {
   bounds = value
@@ -21,9 +35,13 @@ window.addEventListener('message', (event) => {
         port?.postMessage('background')
     } else if (data === 'pause' || data === 'resume') {
       window.dispatchEvent(new Event(data === 'pause' ? 'pagehide' : 'pageshow'))
+    } else if (data === 'system-dark' || data === 'system-light') {
+      nativeDark = data === 'system-dark'
+      window.dispatchEvent(new Event('system-theme'))
     } else window.dispatchEvent(new CustomEvent('stylus', { detail: data }))
   }
   port.postMessage(bounds)
+  setDarkBars(document.documentElement.dataset.theme === 'dark')
 })
 export function useBack(back: () => boolean) {
   useEffect(() => {

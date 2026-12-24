@@ -91,6 +91,28 @@ enum SheetStyle: String, Codable, CaseIterable {
   case lines = "横线"
   case grid = "方格"
 }
+enum SheetColor: String, Codable, CaseIterable {
+  case white = "纯白"
+  case cream = "米黄"
+  case green = "豆绿"
+  case blue = "雾蓝"
+  case gray = "浅灰"
+
+  var color: Color {
+    switch self {
+    case .white: .white
+    case .cream: Color(hex: "#FBF3DC")
+    case .green: Color(hex: "#E2F1E3")
+    case .blue: Color(hex: "#E5EFF8")
+    case .gray: Color(hex: "#EDEDEB")
+    }
+  }
+}
+enum QuestionFormat: String, Codable, CaseIterable {
+  case original = "原版"
+  case comfortable = "舒适"
+  case large = "大字"
+}
 struct Brush: Equatable {
   let nib: Nib
   let color: String
@@ -116,7 +138,8 @@ private struct Preferences: Codable {
   var eraserSlot: Int?
   var eraserSizes: [Double]?
   var highlighterOnly: Bool?
-
+  var paperColor: SheetColor?
+  var questionFormat: QuestionFormat?
 }
 @MainActor final class PenSettings: ObservableObject {
   private let defaults: UserDefaults
@@ -208,6 +231,14 @@ private struct Preferences: Codable {
   var paper: SheetStyle {
     get { prefs.paper }
     set { prefs.paper = newValue }
+  }
+  var paperColor: SheetColor {
+    get { prefs.paperColor ?? .white }
+    set { prefs.paperColor = newValue }
+  }
+  var questionFormat: QuestionFormat {
+    get { prefs.questionFormat ?? .comfortable }
+    set { prefs.questionFormat = newValue }
   }
   var tip: Double {
     get { prefs.tips?[nib.rawValue] ?? nib.defaultTip }

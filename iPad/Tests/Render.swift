@@ -37,6 +37,22 @@ import SwiftUI
     let storage = UserDefaults(suiteName: suite)!
     defer { storage.removePersistentDomain(forName: suite) }
     let pen = PenSettings(defaults: storage)
+    precondition(pen.questionFormat == .comfortable && pen.paperColor == .white)
+    let landscape = CGSize(width: 1376, height: 1032)
+    let regular = QuestionLayout(size: landscape, format: pen.questionFormat)
+    let original = QuestionLayout(size: landscape, format: .original)
+    let large = QuestionLayout(size: landscape, format: .large)
+    precondition(original.stemSize == 17 && original.bodySize == 16 && original.columnWidth == 856)
+    precondition(regular.stemSize == 24 && regular.bodySize == 23)
+    precondition(regular.columnWidth > landscape.width * 0.8 && regular.columnWidth < landscape.width)
+    precondition(large.columnWidth == regular.columnWidth && large.bodySize > regular.bodySize)
+    for width: CGFloat in [375, 590, 834, 1024, 1032, 1194] {
+      let portrait = QuestionLayout(size: CGSize(width: width, height: 1376), format: .comfortable)
+      precondition(portrait.columnWidth == width && portrait.stemSize >= original.stemSize)
+    }
+    pen.questionFormat = .large
+    pen.paperColor = .cream
+    pen.paper = .grid
     pen.select(.marker)
     pen.nib = .crayon
     pen.color = "#F99AB7"
@@ -53,6 +69,10 @@ import SwiftUI
     pen.erased()
     precondition(pen.instrument == .marker)
     let loaded = PenSettings(defaults: storage)
+    precondition(loaded.questionFormat == .large && loaded.paperColor == .cream && loaded.paper == .grid)
+    pen.questionFormat = .comfortable
+    pen.paperColor = .white
+    pen.paper = .dots
     loaded.select(.marker)
     precondition(loaded.brush == pen.brush)
     pen.select(.pen)
@@ -62,8 +82,12 @@ import SwiftUI
     var old = try JSONSerialization.jsonObject(with: saved) as! [String: Any]
     old["pen"] = "pen"
     old["marker"] = "underline"
+    old["questionFormat"] = nil
+    old["paperColor"] = nil
+    old["paper"] = SheetStyle.lines.rawValue
     storage.set(try JSONSerialization.data(withJSONObject: old), forKey: key)
     let migrated = PenSettings(defaults: storage)
+    precondition(migrated.questionFormat == .comfortable && migrated.paperColor == .white && migrated.paper == .lines)
     precondition(migrated.nib == .fountainPen)
     migrated.select(.marker)
     precondition(migrated.nib == .marker && migrated.color == "#F99AB7")
@@ -212,6 +236,7 @@ import SwiftUI
     let layout = Workspace(exam: sample).environmentObject(app).environmentObject(book)
       .environmentObject(pen)
     for (w, h, name) in [
+      (1376, 1032, "landscape13"), (1032, 1376, "portrait13"),
       (1194, 834, "workspace"), (834, 1194, "portrait"), (744, 1024, "small"), (590, 825, "split"),
     ] {
       let target = layout.frame(width: CGFloat(w), height: CGFloat(h)).background(.white)
@@ -230,8 +255,10 @@ import SwiftUI
     let papers = try decoder.decode(
       [Paper].self, from: Data(contentsOf: source.appending(path: "papers.json")))
     let added = papers.filter { $0.id.hasPrefix("xc27-") }
-    precondition(papers.count - added.count == 2439)
+    let essays2027 = papers.filter { $0.id.hasPrefix("sl27-") }
+    precondition(papers.count - added.count - essays2027.count == 2439)
     precondition(added.isEmpty || (added.count == 6 && added.map(\.count).reduce(0, +) == 727))
+    precondition(essays2027.isEmpty || (essays2027.count == 3 && essays2027.allSatisfy { $0.subject == "申论" && $0.count == 3 }))
     let fresh = try decoder.decode(
       Exam.self, from: Data(contentsOf: source.appending(path: "exam.json")))
     precondition(fresh.questions.count == 120 && fresh.questions.allSatisfy { $0.answer == nil })

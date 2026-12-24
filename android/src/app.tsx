@@ -30,10 +30,12 @@ import {
   type View,
 } from '../../sites/shangan/web/src/shared'
 import { Icon, useBack } from './bridge'
+import { AppearancePicker, AppearanceProvider } from './Appearance'
 import { sample } from './sample'
 import { Workspace } from './Workspace'
 import '../../sites/shangan/web/src/notebook.css'
 import './pad.css'
+import './night.css'
 
 const views = ['home', 'topics', 'methods', 'papers', 'mock', 'wrong', 'stars', 'history'] as const
 
@@ -95,7 +97,8 @@ function HomePage({ ctx, goal }: { ctx: Context; goal: () => void }) {
           className="daily-goal"
           onClick={goal}
           style={{
-            background: 'conic-gradient(var(--blue) ' + Math.min(100, (100 * done) / h.goal) + '%,#eaf1fc 0)',
+            background:
+              'conic-gradient(var(--blue) ' + Math.min(100, (100 * done) / h.goal) + '%,var(--wash) 0)',
           }}
         >
           <strong>
@@ -415,6 +418,7 @@ function App() {
             ))}
           </nav>
           <hr />
+          <AppearancePicker />
           <button onClick={() => show(sample())}>
             <Icon name="FountainPen" />
             手写体验
@@ -603,4 +607,8 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <AppearanceProvider>
+    <App />
+  </AppearanceProvider>,
+)

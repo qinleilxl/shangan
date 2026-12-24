@@ -150,10 +150,10 @@ struct Library: View {
                 Text("回到顶部").font(.subheadline.weight(.semibold))
               }
               .padding(.horizontal, 14).frame(minHeight: 48)
-              .foregroundStyle(Color(hex: "#254A78"))
-              .background(Color(hex: "#FFFAF0"), in: RoundedRectangle(cornerRadius: 16))
-              .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: "#BACCE6")) }
-              .shadow(color: Palette.ink.opacity(0.12), radius: 5, y: 2)
+              .foregroundStyle(Color(day: "#254A78", night: "#C5DAFF"))
+              .background(Color(day: "#FFFAF0", night: "#263954"), in: RoundedRectangle(cornerRadius: 16))
+              .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(day: "#BACCE6", night: "#8195B1")) }
+              .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
             }.buttonStyle(.plain).accessibilityLabel("回到顶部")
               .accessibilityIdentifier("method.backToTop").padding(16)
           }
@@ -411,7 +411,7 @@ private struct MethodLibrary: View {
                     Text(name)
                   }.padding(.horizontal, 11).frame(minHeight: 44)
                     .foregroundStyle(topic == name ? Palette.accent : Palette.ink)
-                    .background(topic == name ? Color(hex: "#D7EDDF") : Palette.paper, in: RoundedRectangle(cornerRadius: 10))
+                    .background(topic == name ? Color(day: "#D7EDDF", night: "#213D39") : Palette.paper, in: RoundedRectangle(cornerRadius: 10))
                     .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(topic == name ? Palette.accent : Palette.fieldLine) }
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -552,6 +552,7 @@ private struct WorkedQuestion: View {
         let tag = q.stem.range(of: #"<img\b[^>]*"# + NSRegularExpression.escapedPattern(for: figure.src) + #"[^>]*>"#, options: .regularExpression) {
         Reading(html: String(q.stem[..<tag.lowerBound]))
         figure.original.resizable().scaledToFit().frame(maxWidth: min(480, figure.width))
+          .background(.white)
           .accessibilityLabel("例题原图")
         let remainder = String(q.stem[tag.upperBound...])
         if !remainder.isEmpty { Reading(html: remainder) }
@@ -605,7 +606,7 @@ private struct WorkedQuestion: View {
             Reading(html: q.options[i], size: 16)
           }
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
-          .background(Color(hex: "#E3F3E9"), in: RoundedRectangle(cornerRadius: 10))
+          .background(Color(day: "#E3F3E9", night: "#213D39"), in: RoundedRectangle(cornerRadius: 10))
       }
       if let analysis = q.analysis {
         DisclosureGroup("查看原卷完整解析") { Reading(html: analysis, size: 16, focus: q.focus?.analysis) }

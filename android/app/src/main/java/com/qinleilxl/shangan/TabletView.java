@@ -1,6 +1,5 @@
 package com.qinleilxl.shangan;
 
-import android.app.Activity;
 import android.net.Uri;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
@@ -19,10 +18,10 @@ final class TabletView extends WebView {
     private float top, bottom;
     private float pressureMax = 1;
     private boolean testing;
-    private final Activity owner;
+    private final MainActivity owner;
     private String sheet = "";
 
-    TabletView(Activity parent) {
+    TabletView(MainActivity parent) {
         super(parent);
         owner = parent;
         if (Build.VERSION.SDK_INT >= 33) setAutoHandwritingEnabled(false);
@@ -38,6 +37,10 @@ final class TabletView extends WebView {
             @Override public void onMessage(WebMessagePort port, WebMessage message) {
                 if (port != channel) return;
                 String data = message.getData();
+                if ("bars-dark".equals(data) || "bars-light".equals(data)) {
+                    owner.setDarkBars("bars-dark".equals(data));
+                    return;
+                }
                 if ("question-turn".equals(data)) {
                     performHapticFeedback(Build.VERSION.SDK_INT >= 30
                             ? HapticFeedbackConstants.GESTURE_END : HapticFeedbackConstants.CLOCK_TICK);
@@ -66,6 +69,11 @@ final class TabletView extends WebView {
             }
         });
         postWebMessage(new WebMessage("shangan-pad", new WebMessagePort[]{ports[1]}), origin);
+        sendSystemTheme();
+    }
+
+    void sendSystemTheme() {
+        send(owner.systemDark() ? "system-dark" : "system-light");
     }
 
     boolean send(String data) {

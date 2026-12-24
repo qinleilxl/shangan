@@ -1,12 +1,18 @@
 # 上岸手记
 
-[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.7 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.7/ShanganPad-1.2.7.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.4（40）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/ipad-v2.4.4-40/Shangan-iPad-2.4.4-40.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
+[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.8 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.8/ShanganPad-1.2.8.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.5（41）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.8/Shangan-iPad-2.4.5-41.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
 
 上岸手记是一套公考练习工具。可以在电脑上按考点刷题，在手机上继续模考，也可以在 Android 平板或 iPad 上用手写笔直接在题目上演算。支持行测、申论、职测和综应，默认备考地区为重庆，可在右上角切换。
 
 **[仅供个人学习使用。](./LICENSE)**
 
 ![上岸手记重庆插画](./web/public/chongqing.webp)
+
+## 平板阅读设置
+
+[Android 1.2.8 和 iPad 2.4.5（41）](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.8) 支持浅色、深色和跟随系统。可在侧栏或笔具栏右侧的「纸张与手势」中切换。外观只改变应用界面，答题纸、题图、解析和手写笔迹保留原色。
+
+在「纸张与手势」中，默认「舒适」会按屏幕宽度调整字号和题目区域。可选「大字」进一步放大，或选「原版」核对以前的批注。纸色与纹理可单独选择，设置保存在本机。
 
 ## 离线练习
 
@@ -44,7 +50,7 @@ node scripts/offline-web.mjs
 | 使用方式 | 从哪里开始 | 学习记录 |
 | --- | --- | --- |
 | 网页版 | 打开 [shangan.qinleilxl.com](https://shangan.qinleilxl.com)，无需登录即可练习 | 未登录保存在此浏览器，登录后按账号同步 |
-| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.7)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
+| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.8)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
 | iPad 原生应用 | 在 Mac 上用 [Xcode 编译并签名安装](./iPad/README.md#从-mac-安装到-ipad) | 优先导入题库，未登录的记录只存本机 |
 | 本机网页 | 按下方步骤准备 Node.js、依赖和题库 | 默认保存在本机 SQLite 数据库 |
 
@@ -66,7 +72,7 @@ node scripts/offline-web.mjs
 
 ## 自行安装 iPad 应用
 
-[下载 iPad 2.4.4（40）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/ipad-v2.4.4-40/Shangan-iPad-2.4.4-40.zip)，解压后打开 `iPad/Shangan.xcodeproj`。从 2.4.4（40）起支持 iPadOS 16.0 及以上。使用 iPadOS 16 的用户请先确认 TestFlight 显示的是构建 40 或更新版本。
+[下载 iPad 2.4.5（41）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.8/Shangan-iPad-2.4.5-41.zip)，解压后打开 `iPad/Shangan.xcodeproj`。从 2.4.4（40）起支持 iPadOS 16.0 及以上。使用 iPadOS 16 的用户请先确认 TestFlight 显示的是构建 40 或更新版本。
 
 在 iPad 上安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，然后用 Safari 打开[上岸手记公开测试链接](https://testflight.apple.com/join/X85dnRyP)，点「接受」并安装。无需输入兑换码。已经加入的用户直接在 TestFlight 中更新即可。
 

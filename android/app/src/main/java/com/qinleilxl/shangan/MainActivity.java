@@ -2,12 +2,14 @@ package com.qinleilxl.shangan;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.*;
 import android.widget.TextView;
 import java.io.IOException;
@@ -16,6 +18,7 @@ import java.io.IOException;
  * use the configured HTTPS service, in WebView's own cookie and storage partition. */
 public final class MainActivity extends Activity {
     private TabletView tablet;
+    private android.widget.FrameLayout frame;
     private String origin;
     private ValueCallback<Uri[]> selection;
 
@@ -58,7 +61,7 @@ public final class MainActivity extends Activity {
         tablet.setWebViewClient(new Client());
         tablet.setOverScrollMode(View.OVER_SCROLL_NEVER);
         // Keep WebView coordinates relative to its visible content, including in split view.
-        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame = new android.widget.FrameLayout(this);
         frame.addView(tablet);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -70,7 +73,41 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(frame);
+        setDarkBars(systemDark());
         tablet.loadUrl(origin + "/");
+    }
+
+    // The Activity handles uiMode without recreating a live exam. A light-themed
+    // WebView can report prefers-color-scheme: light even on a dark device.
+    boolean systemDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (tablet != null) tablet.sendSystemTheme();
+    }
+
+    void setDarkBars(boolean dark) {
+        int color = dark ? 0xff151c28 : 0xfffffef9;
+        // The frame also paints behind transparent system bars on Android 15+.
+        frame.setBackgroundColor(color);
+        tablet.setBackgroundColor(color);
+        if (Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(color);
+            getWindow().setNavigationBarColor(color);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            int flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : flags, flags);
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            View decor = getWindow().getDecorView();
+            decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~flags) | (dark ? 0 : flags));
+        }
     }
 
     private boolean local(Uri u) {

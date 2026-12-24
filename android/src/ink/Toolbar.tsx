@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Modal } from '../../../sites/shangan/web/src/shared'
 import { Undo2, Redo2 } from '../../../sites/shangan/web/src/Icons'
 import { Icon, setPaper, connected } from '../bridge'
-import { brush, type Prefs, type Point, type Nib, type Rubber } from './model'
+import { AppearancePicker } from '../Appearance'
+import { brush, paperColors, questionFormats, type Prefs, type Point, type Nib, type Rubber } from './model'
 import type { Notebook } from './notebook'
 import { Trace } from './Line'
 
@@ -284,13 +285,47 @@ export function Toolbar({ book, p, update, menu, setMenu }: Props) {
       </div>
       {menu === 'paper' && (
         <Modal title="纸张与手势" cls="pen-menu paper-menu" close={() => setMenu('')}>
-          <Segments>
-            {['空白', '点阵', '横线', '方格'].map((paper) => (
-              <button key={paper} aria-pressed={p.paper === paper} onClick={() => update({ paper })}>
-                {paper}
+          <AppearancePicker />
+          <div className="paper-setting">
+            题目排版
+            <Segments>
+              {questionFormats.map((questionFormat) => (
+                <button
+                  key={questionFormat}
+                  aria-pressed={p.questionFormat === questionFormat}
+                  onClick={() => update({ questionFormat })}
+                >
+                  {questionFormat}
+                </button>
+              ))}
+            </Segments>
+          </div>
+          <p>切换排版会重新换行。查看旧笔迹时可选「原版」。</p>
+          <div className="paper-setting">
+            纸张纹理
+            <Segments>
+              {['空白', '点阵', '横线', '方格'].map((paper) => (
+                <button key={paper} aria-pressed={p.paper === paper} onClick={() => update({ paper })}>
+                  {paper}
+                </button>
+              ))}
+            </Segments>
+          </div>
+          <div>纸张颜色</div>
+          <div className="paper-tones" role="group" aria-label="纸张颜色">
+            {(Object.keys(paperColors) as Prefs['paperColor'][]).map((paperColor) => (
+              <button
+                key={paperColor}
+                aria-pressed={p.paperColor === paperColor}
+                onClick={() => update({ paperColor })}
+              >
+                <span style={{ background: paperColors[paperColor] }}>
+                  {p.paperColor === paperColor && <Icon name="Check" size={20} />}
+                </span>
+                {paperColor}
               </button>
             ))}
-          </Segments>
+          </div>
           <div className="toggle">
             双指双击<small>撤销笔迹</small>
           </div>

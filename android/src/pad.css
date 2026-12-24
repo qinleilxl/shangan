@@ -804,7 +804,7 @@ dialog .regions {
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 9px;
-  background: #f4f2e7;
+  background: var(--control, #f4f2e7);
   box-shadow: inset 0 0 0 1px var(--field);
 }
 .runbar svg,
@@ -984,6 +984,8 @@ dialog .regions {
   flex: 1;
   min-height: 0;
   background: white;
+  color-scheme: light;
+  color: var(--ink);
   overscroll-behavior: contain;
 }
 .scroll-sheet.writing {
@@ -991,21 +993,19 @@ dialog .regions {
 }
 .sheet {
   position: relative;
-  --tail: 100px;
-  --column: min(856px, 66.5%);
   isolation: isolate;
   overflow: hidden;
 }
 .sheet[data-paper='点阵'] {
-  background: radial-gradient(circle, #d9e1ed 0.7px, transparent 0.95px) 0.75px 0.75px/24px 24px;
+  background: radial-gradient(circle, #394e682e 0.7px, transparent 0.95px) 0.75px 0.75px/24px 24px;
 }
 .sheet[data-paper='横线'] {
-  background: linear-gradient(transparent 31px, #cfd5d586 31px) 0 0/100% 32px;
+  background: linear-gradient(transparent 31px, #394e6825 31px) 0 0/100% 32px;
 }
 .sheet[data-paper='方格'] {
   background:
-    linear-gradient(90deg, transparent 24px, #cfd5d586 24px) 0 0/25px 25px,
-    linear-gradient(transparent 24px, #cfd5d586 24px) 0 0/25px 25px;
+    linear-gradient(90deg, transparent 24px, #394e6825 24px) 0 0/25px 25px,
+    linear-gradient(transparent 24px, #394e6825 24px) 0 0/25px 25px;
 }
 .ink-layer {
   position: absolute;
@@ -1024,11 +1024,11 @@ dialog .regions {
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 15px;
+  gap: var(--section-gap);
   background: transparent;
   padding: 20px 32px 0;
   width: var(--column);
-  font-size: 16px;
+  font-size: var(--body-size);
 }
 .scratch {
   position: absolute;
@@ -1038,7 +1038,7 @@ dialog .regions {
   left: var(--column);
 }
 .sheet .rich {
-  font-size: 16px;
+  font-size: var(--body-size);
   line-height: 1.74;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -1046,12 +1046,15 @@ dialog .regions {
 .sheet [data-area='stem'] {
   padding: 3.5px 0;
 }
-.sheet [data-area='stem'] .rich {
-  font-size: 17px;
+.sheet [data-area='stem'] .rich,
+.sheet .reading summary,
+.sheet .question > h3,
+.sheet .verbatim {
+  font-size: var(--stem-size);
 }
 .sheet [data-area='options'] {
   display: grid;
-  gap: 11px;
+  gap: var(--option-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 .sheet [data-area='options'] button {
@@ -1067,11 +1070,11 @@ dialog .regions {
 .sheet [data-area='options'] b {
   flex: none;
   border-radius: 8px;
-  width: 32px;
-  height: 32px;
+  width: 2em;
+  height: 2em;
   display: grid;
   place-content: center;
-  font-size: 16px;
+  font-size: var(--body-size);
   font-weight: 600;
   color: var(--muted);
   background: var(--cream);
@@ -1127,7 +1130,7 @@ dialog .regions {
   border-top: 1px solid var(--line);
 }
 .sheet textarea {
-  font-size: 17px;
+  font-size: var(--stem-size);
   min-height: 220px;
   padding: 10px;
   user-select: text;
@@ -1351,15 +1354,9 @@ dialog .regions {
     padding-right: 8px;
   }
 }
-@media (max-width: 959px) {
-  .sheet {
-    --column: 100%;
-    --tail: 320px;
-  }
-  .scratch {
-    position: static;
-    height: 320px;
-  }
+.scratch.below {
+  position: static;
+  height: var(--tail);
 }
 @media (max-width: 720px) {
   .sheet .question {
@@ -1904,7 +1901,7 @@ dialog.answer-sheet {
 #root dialog.paper-menu {
   left: auto;
   right: 10px;
-  width: min(332px, 94vw);
+  width: min(348px, 94vw);
 }
 #root dialog.width-menu {
   width: min(285px, 94vw);
@@ -2025,7 +2022,7 @@ dialog.answer-sheet {
   background: #305abd11;
   border-radius: 12px;
   padding: 15px;
-  font-size: 17px;
+  font-size: max(17px, var(--body-size));
   line-height: 1.25;
 }
 .sheet .pad-guide summary {
@@ -2048,7 +2045,7 @@ dialog.answer-sheet {
 }
 .answer-summary {
   color: var(--muted);
-  font-size: 17px;
+  font-size: max(17px, var(--body-size));
   line-height: 1.25;
 }
 @media (max-width: 709px) {
@@ -2062,4 +2059,92 @@ dialog.answer-sheet {
     top: 6vh;
     max-height: 88vh;
   }
+}
+
+.appearance {
+  color: var(--ink);
+  text-align: left;
+}
+.side .appearance {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.side .appearance > div:first-child {
+  margin-left: 16px;
+}
+.paper-menu .appearance {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.bank-welcome .appearance {
+  max-width: 300px;
+  margin: 24px auto 0;
+  font-size: 15px;
+}
+.appearance-modes {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  padding: 3px;
+  gap: 3px;
+  margin: 8px 0;
+  border-radius: 11px;
+  background: var(--wash);
+}
+.appearance-modes button {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 0;
+  border-radius: 8px;
+  white-space: nowrap;
+  justify-content: center;
+}
+.appearance-modes button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--paper);
+  font-weight: 600;
+  box-shadow: 0 1px 4px #0002;
+}
+.paper-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.paper-setting .segments button {
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.paper-setting + p {
+  margin: 0;
+}
+.paper-tones {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.paper-tones button {
+  font-size: 14px;
+}
+.paper-tones button span {
+  display: grid;
+  place-content: center;
+  height: 38px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--field);
+  color: #305abd;
+}
+.paper-tones button[aria-pressed='true'] {
+  color: var(--blue);
+  font-weight: 600;
+}
+.paper-tones button[aria-pressed='true'] span {
+  border: 2px solid #305abd;
 }

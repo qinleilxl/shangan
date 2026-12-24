@@ -34,8 +34,10 @@ extension View {
   // can prevent NavigationSplitView from replacing its detail on selection.
   private struct AnchoredPanel<Panel: View>: UIViewRepresentable {
     @Binding var presented: Bool
+    @Environment(\.colorScheme) private var scheme
     let color: Color?
     let content: () -> Panel
+    private var interfaceStyle: UIUserInterfaceStyle { scheme == .dark ? .dark : .light }
 
     func makeUIView(context: Context) -> Anchor { Anchor() }
     func updateUIView(_ anchor: Anchor, context: Context) {
@@ -73,6 +75,7 @@ extension View {
           return
         }
         if let host {
+          host.overrideUserInterfaceStyle = panel.interfaceStyle
           host.rootView = panel.content()
           return
         }
@@ -88,7 +91,7 @@ extension View {
         }
         controller.modalPresentationStyle = .popover
         controller.sizingOptions = .preferredContentSize
-        controller.overrideUserInterfaceStyle = .light
+        controller.overrideUserInterfaceStyle = panel.interfaceStyle
         guard let popover = controller.popoverPresentationController else { return }
         popover.sourceView = self
         popover.delegate = self

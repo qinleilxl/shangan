@@ -1,13 +1,80 @@
 import SwiftUI
 import WebKit
 
+enum StudyAppearance: String, CaseIterable {
+  case system, light, dark
+  static let key = "Shangan.appearance"
+
+  var title: String {
+    switch self {
+    case .system: "跟随系统"
+    case .light: "浅色"
+    case .dark: "深色"
+    }
+  }
+
+  var scheme: ColorScheme? {
+    switch self {
+    case .system: nil
+    case .light: .light
+    case .dark: .dark
+    }
+  }
+}
+
+struct AppearancePicker: View {
+  @AppStorage(StudyAppearance.key) private var appearance = StudyAppearance.system
+
+  var body: some View {
+    HStack(spacing: 3) {
+      ForEach(StudyAppearance.allCases, id: \.self) { mode in
+        let selected = appearance == mode
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        Button { appearance = mode } label: {
+          Text(mode.title).font(.footnote.weight(selected ? .bold : .medium))
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .frame(minWidth: 40, maxWidth: .infinity, minHeight: 36)
+            .foregroundStyle(selected ? Palette.accent : Palette.soft)
+            .background(selected ? Palette.wash : .clear, in: shape)
+            .overlay { if selected { shape.strokeBorder(Palette.accent, lineWidth: 1.4) } }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+          .accessibilityIdentifier("appearance." + mode.rawValue)
+          .accessibilityAddTraits(selected ? .isSelected : [])
+      }
+    }.accessibilityElement(children: .contain).accessibilityLabel("应用外观")
+  }
+}
+
+// Only interface colors respond to the local SwiftUI appearance. Stored ink,
+// paper colors and diagram colors always use their original sRGB values.
+extension Color {
+  init(day: String, night: String) {
+    #if os(iOS)
+      let light = UIColor(Color(hex: day)), dark = UIColor(Color(hex: night))
+      self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    #else
+      let light = NSColor(Color(hex: day)), dark = NSColor(Color(hex: night))
+      self.init(nsColor: NSColor(name: nil) {
+        $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+      })
+    #endif
+  }
+}
+
 enum Palette {
-  static let ground = Color(hex: "#F8F5EC"), paper = Color(hex: "#FFFEF9")
-  static let ink = Color(hex: "#20334F"), soft = Color(hex: "#51617A"), line = Color(hex: "#CFD5D5")
-  static let accent = Color(hex: "#305ABD"), wash = Color(hex: "#EAF1FC")
-  static let tab = Color(hex: "#FFDB83"), binding = Color(hex: "#394E68")
-  static let fieldLine = Color(hex: "#8493A4")
-  static let good = Color(hex: "#048566"), bad = Color(hex: "#C23D46")
+  static let ground = Color(day: "#F8F5EC", night: "#151C28")
+  static let paper = Color(day: "#FFFEF9", night: "#202B3B")
+  static let ink = Color(day: "#20334F", night: "#E6EDF7")
+  static let soft = Color(day: "#51617A", night: "#B5C4DA")
+  static let line = Color(day: "#CFD5D5", night: "#415169")
+  static let accent = Color(day: "#305ABD", night: "#9ABCFF")
+  static let wash = Color(day: "#EAF1FC", night: "#2B4060")
+  static let tab = Color(day: "#FFDB83", night: "#644B21")
+  static let binding = Color(day: "#394E68", night: "#BFCDE0")
+  static let fieldLine = Color(day: "#8493A4", night: "#798DA8")
+  static let good = Color(day: "#048566", night: "#7BDBB6")
+  static let bad = Color(day: "#C23D46", night: "#FF949D")
 }
 extension View {
   // The clock, lesson navigation and formula sizing also need their first value.
@@ -132,7 +199,7 @@ struct IndexTabs<Value: Hashable>: View {
       }
       .padding(.horizontal, 10).frame(minHeight: 44)
       .foregroundStyle(selected ? Palette.ink : Palette.soft)
-      .background(selected ? Palette.tab : Color(hex: "#EFEEE2"), in: shape)
+      .background(selected ? Palette.tab : Color(day: "#EFEEE2", night: "#253246"), in: shape)
       .overlay { shape.strokeBorder(selected ? Palette.binding : Palette.fieldLine, lineWidth: 1.4) }
       .overlay(alignment: .topLeading) {
         if selected {
@@ -223,7 +290,7 @@ struct BookmarkMenu<Value: Hashable, Options: View>: View {
             BookmarkTail().fill(Color(hex: "#8ABDAA")).frame(width: 22, height: 33)
           }
       }.padding(.leading, 12).padding(.trailing, 8).frame(minHeight: 44)
-        .background(Color(hex: "#F2F8EE"), in: RoundedRectangle(cornerRadius: 8))
+        .background(Color(day: "#F2F8EE", night: "#213D39"), in: RoundedRectangle(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: "#798E85"), lineWidth: 1.4) }
         .contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityLabel(title).accessibilityValue(current)
@@ -239,7 +306,7 @@ private struct NotebookEntry: ViewModifier {
     HStack(spacing: 8) {
       if search {
         StudyIcon("ink-Search", size: 19).frame(width: 35)
-          .foregroundStyle(Color(hex: "#385D83"))
+          .foregroundStyle(Color(day: "#385D83", night: "#BCD6FF"))
       }
       content.focused($focused)
     }
@@ -249,17 +316,17 @@ private struct NotebookEntry: ViewModifier {
         let margin: CGFloat = search ? 36 : 14
         if search {
           context.fill(Path(CGRect(x: 0, y: 0, width: margin, height: size.height)),
-            with: .color(Color(hex: "#E3EDF7")))
+            with: .color(Color(day: "#E3EDF7", night: "#30435E")))
         } else {
           let spacing: CGFloat = typeSize.isAccessibilitySize ? 44 : 32
           for y in stride(from: spacing, to: size.height, by: spacing) {
             context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)),
-              with: .color(Color(hex: "#DCE4E7")))
+              with: .color(Color(day: "#DCE4E7", night: "#405169")))
           }
         }
         context.fill(Path(CGRect(x: margin, y: 0, width: 1, height: size.height)),
-          with: .color(Color(hex: "#D99A91")))
-      }.background(Color(hex: "#FFFDF5")).clipShape(RoundedRectangle(cornerRadius: 9))
+          with: .color(Color(day: "#D99A91", night: "#AD796C")))
+      }.background(Color(day: "#FFFDF5", night: "#182332")).clipShape(RoundedRectangle(cornerRadius: 9))
     }
     .overlay {
       RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? Palette.accent : Palette.fieldLine,
@@ -278,8 +345,12 @@ struct Action: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     let down = enabled && configuration.isPressed
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-    let edge = enabled ? (primary ? Color(hex: "#213958") : Color(hex: "#7E765F")) : Palette.fieldLine
-    let fill = enabled ? (primary ? Color(hex: "#3058A3") : Color(hex: "#FFF7DF")) : Color(hex: "#E5E6E1")
+    let edge = enabled
+      ? (primary ? Color(day: "#213958", night: "#819FCC") : Color(day: "#7E765F", night: "#917E61"))
+      : Palette.fieldLine
+    let fill = enabled
+      ? (primary ? Color(day: "#3058A3", night: "#365EAC") : Color(day: "#FFF7DF", night: "#40382C"))
+      : Color(day: "#E5E6E1", night: "#303B4B")
     configuration.label.font(.system(size: 16, weight: .semibold)).padding(.horizontal, 16)
       .frame(minHeight: 44).foregroundStyle(enabled ? (primary ? Color.white : Palette.ink) : Palette.soft)
       .background(fill, in: shape)
@@ -344,7 +415,7 @@ struct IconAction: View {
     Button(action: action) {
       StudyIcon(symbol, size: 18).frame(width: 33, height: 33)
       .foregroundStyle(active ? Palette.accent : Palette.ink)
-      .background(active ? Palette.wash : Color(hex: "#F4F2E7"), in: RoundedRectangle(cornerRadius: 9))
+      .background(active ? Palette.wash : Color(day: "#F4F2E7", night: "#283548"), in: RoundedRectangle(cornerRadius: 9))
       .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(active ? Palette.accent : Palette.fieldLine) }
       .frame(width: 44, height: 44)
       .contentShape(Rectangle())
@@ -352,6 +423,7 @@ struct IconAction: View {
   }
 }
 struct Mountain: View {
+  @Environment(\.colorScheme) private var scheme
   static let artwork: Image? = {
     #if os(iOS)
       let url = Bundle.main.url(forResource: "chongqing", withExtension: "webp")
@@ -368,16 +440,17 @@ struct Mountain: View {
   }()
   var body: some View {
     GeometryReader { proxy in
+      let shade = Color(day: "#FFF8E9", night: "#202B3B")
       ZStack {
-        Color(hex: "#FFF6E3")
+        Color(day: "#FFF6E3", night: "#151C28")
         Self.artwork?.resizable().scaledToFill().frame(
           width: proxy.size.width, height: proxy.size.height, alignment: .trailing
-        ).clipped()
+        ).clipped().opacity(scheme == .dark ? 0.48 : 1)
         LinearGradient(
           stops: [
-            .init(color: Color(hex: "#FFF8E9"), location: 0),
-            .init(color: Color(hex: "#FFF8E9").opacity(0.88), location: 0.32),
-            .init(color: Color(hex: "#FFF8E9").opacity(0), location: 0.69),
+            .init(color: shade, location: 0),
+            .init(color: shade.opacity(0.88), location: 0.32),
+            .init(color: shade.opacity(0), location: 0.69),
           ], startPoint: .leading, endPoint: .trailing)
       }
     }.accessibilityHidden(true)
@@ -404,7 +477,7 @@ func markedText(_ html: String, focus: FocusRanges?) -> AttributedString {
     let parts = segment.components(separatedBy: "\u{E001}")
     var text = AttributedString(parts[0])
     if i > 0 {
-      text.backgroundColor = Color(hex: "#FFDF83")
+      text.backgroundColor = Color(day: "#FFDF83", night: "#694F1E")
       text.foregroundColor = Palette.ink
       text.inlinePresentationIntent = .stronglyEmphasized
     }
@@ -436,10 +509,11 @@ struct FormulaBlock: View {
   let source: String
   let size: CGFloat
   var onReady: (() -> Void)?
+  @Environment(\.colorScheme) private var scheme
   @State private var height: CGFloat = 76
   @State private var width: CGFloat = 0
   var body: some View {
-    HTMLView(content: source, size: size, width: width, height: $height, onReady: onReady)
+    HTMLView(content: source, size: size, width: width, scheme: scheme, height: $height, onReady: onReady)
       .frame(height: height).background(
         GeometryReader { proxy in
           Color.clear.onStudyChange(of: proxy.size.width, initial: true) { new in width = new }
@@ -450,7 +524,7 @@ struct FormulaBlock: View {
 struct HTMLView {
   // Bundle the placeholder so it remains available when the original diagram cannot load.
   private static let placeholder: String = {
-    let bundle = Bundle.main
+      let bundle = Bundle.main
     #if os(iOS)
       let data = UIImage(named: "sticker-figure", in: bundle, compatibleWith: nil)?.pngData()
     #else
@@ -461,6 +535,7 @@ struct HTMLView {
   }()
   let content: String
   let size, width: CGFloat
+  let scheme: ColorScheme
   @Binding var height: CGFloat
   var onReady: (() -> Void)?
   @MainActor func make(_ context: BridgeContext) -> WKWebView {
@@ -478,16 +553,21 @@ struct HTMLView {
   @MainActor func refresh(_ view: WKWebView, _ context: BridgeContext) {
     context.height = $height
     context.onReady = onReady
-    let key = String(Int(width)) + content
+    let key = "\(Int(width)):\(size):\(scheme):\(content)"
     guard width > 0, key != context.key else { return }
     context.key = key
+    let nightStyle = scheme == .dark ? """
+      body{color:#e6edf7}td,th{border-color:#798da8}img{background:#fff}
+      mark{color:#e6edf7;background:#694f1e}.missing-media{background-color:#40382c;color:#e6edf7}
+      """ : ""
     let html = """
       <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: \(Service.origin) https://fb.fenbike.cn https://fb.fbstatic.cn; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
       <style>html,body,p{margin:0;background:transparent}body{font:\(size)px/1.86 -apple-system,'PingFang SC',sans-serif;color:#17253e;overflow-wrap:anywhere}
       p+p{margin-top:.45em}img{max-width:100%;vertical-align:middle;height:auto}img[alt="公式"]{max-height:3.8em}
       .missing-media{display:inline-block;padding:3px 7px 3px 32px;border:1px dashed #8493a4;border-radius:8px;font:14px/22px -apple-system,sans-serif;color:#445775;background:#fff8e5 url('\(Self.placeholder)') 4px center/24px 24px no-repeat}
-      mark{background:#ffdf83;color:#192b44;font-weight:650}mark img{outline:2px solid #e5a739}table{border-collapse:collapse;max-width:100%;font-size:.9em}td,th{border:1px solid #cad6e8;padding:4px}</style>
+      mark{background:#ffdf83;color:#192b44;font-weight:650}mark img{outline:2px solid #e5a739}table{border-collapse:collapse;max-width:100%;font-size:.9em}td,th{border:1px solid #cad6e8;padding:4px}
+      \(nightStyle)</style>
       <body><main>\(content)</main></body>
       """
     view.loadHTMLString(html, baseURL: Service.connect.deletingLastPathComponent())

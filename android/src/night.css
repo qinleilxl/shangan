@@ -1,0 +1,186 @@
+/* Keep the notebook's daylight palette inside the writing surface. */
+.scroll-sheet {
+  --ink: #20334f;
+  --muted: #51617a;
+  --blue: #305abd;
+  --green: #048566;
+  --red: #c23d46;
+  --line: #cfd5d5;
+  --paper: #fffef9;
+  --cream: #f8f5ec;
+  --wash: #eaf1fc;
+  --field: #8493a4;
+  --binding: #394e68;
+  --pencil-line: #8493a1;
+  --slip: #d7eddf;
+  --writing-stock: #fffdf5;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e6edf7;
+  --muted: #b4c2d8;
+  --blue: #9ebfff;
+  --green: #76dec0;
+  --red: #ff969c;
+  --line: #405067;
+  --paper: #202b3b;
+  --cream: #151c28;
+  --wash: #304260;
+  --field: #70839e;
+  --control: #2a394f;
+  --binding: #aabbd0;
+  --pencil-line: #70839e;
+  --slip: #22433f;
+  --writing-stock: #192332;
+}
+[data-theme='dark'] .side h1,
+[data-theme='dark'] .pad-title,
+[data-theme='dark'] .answer-sheet h1,
+[data-theme='dark'] .method-foot,
+[data-theme='dark'] .stationery-state {
+  color: var(--ink);
+}
+[data-theme='dark'] .landscape {
+  background-image: linear-gradient(90deg, #202b3b, #202b3be0 38%, #151c2855 80%), url(/chongqing.webp);
+  background-color: var(--paper);
+}
+[data-theme='dark'] .side [aria-current],
+[data-theme='dark'] .startup a,
+[data-theme='dark'] .toggle input[type='checkbox']:checked {
+  background: #3864af;
+}
+[data-theme='dark'] #root .outline,
+[data-theme='dark'] .reader-jump {
+  --edge: #7b8fad;
+  --base: #50637e;
+  --cap: #324461;
+  --caption: var(--ink);
+}
+[data-theme='dark'] #root .primary:disabled,
+[data-theme='dark'] #root .outline:disabled {
+  --cap: var(--control);
+  --caption: var(--muted);
+  --edge: var(--line);
+}
+[data-theme='dark'] .side .side-close,
+[data-theme='dark'] .pad-head .side-open,
+[data-theme='dark'] .icon-btn,
+[data-theme='dark'] .answer-sheet .icon-btn,
+[data-theme='dark'] .choices button,
+[data-theme='dark'] .regions button,
+[data-theme='dark'] .index-tabs button:not([aria-pressed='true']),
+[data-theme='dark'] .pen-menu .segments button,
+[data-theme='dark'] .submit-now,
+[data-theme='dark'] .dismiss-submit span {
+  background: var(--control);
+  color: var(--ink);
+  border-color: var(--field);
+  box-shadow: none;
+}
+[data-theme='dark'] .pen-menu .segments {
+  border-color: var(--binding);
+}
+[data-theme='dark'] .pen-menu .segments button[aria-pressed='true'] {
+  background: var(--tab-stock);
+  color: #303c46;
+  box-shadow: inset 0 -3px #e9aa4f;
+}
+[data-theme='dark'] .pad-head .region-pick,
+[data-theme='dark'] .regions button[aria-pressed='true'],
+[data-theme='dark'] .choices button[aria-pressed='true'],
+[data-theme='dark'] .reader-page .example-answer,
+[data-theme='dark'] .reader-page .method-practice .options .correct {
+  color: var(--green);
+  background: var(--slip);
+  border-color: #5c998f;
+}
+[data-theme='dark'] .choices button[aria-pressed='true']::before {
+  border-color: var(--green);
+}
+[data-theme='dark'] .searchbox,
+[data-theme='dark'] .dropdown,
+[data-theme='dark'] .field input,
+[data-theme='dark'] .method-filters input,
+[data-theme='dark'] .method-filters select,
+[data-theme='dark'] .panel input,
+[data-theme='dark'] .panel select {
+  background: var(--writing-stock);
+  color: var(--ink);
+  box-shadow: none;
+}
+[data-theme='dark'] .searchbox > svg,
+[data-theme='dark'] .searchbox input::placeholder,
+[data-theme='dark'] .pad-report .report-grid button:not(.right):not(.incorrect),
+[data-theme='dark'] .sync-note,
+[data-theme='dark'] .reader-page .logic-recap,
+[data-theme='dark'] .submit-dialog p {
+  color: var(--muted);
+}
+[data-theme='dark'] .field input:focus,
+[data-theme='dark'] .searchbox:focus-within,
+[data-theme='dark'] .dropdown:focus-within {
+  box-shadow: 0 0 0 3px var(--wash);
+}
+[data-theme='dark'] .warning,
+[data-theme='dark'] .reader-page .logic-cases > div:nth-child(n + 3) dt {
+  color: #ffd688;
+}
+[data-theme='dark'] .profile-sync,
+[data-theme='dark'] .sync-note svg,
+[data-theme='dark'] .reader-page .logic-cases dt {
+  color: var(--green);
+}
+[data-theme='dark'] .reader-page .logic-cases {
+  background: var(--writing-stock);
+}
+[data-theme='dark'] .method-practice .options button.selected,
+[data-theme='dark'] .method-practice .options button:not(:disabled):hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+[data-theme='dark'] #root .method-practice .options button:disabled {
+  opacity: 1;
+}
+[data-theme='dark'] .reader-page .logic-basics b,
+[data-theme='dark'] .reader-page .plain-terms dt,
+[data-theme='dark'] .time-status,
+[data-theme='dark'] .method-topic,
+[data-theme='dark'] .reader-back,
+[data-theme='dark'] .reader-page summary,
+[data-theme='dark'] .method-option > b,
+[data-theme='dark'] .example-clue > b {
+  color: var(--blue);
+}
+[data-theme='dark'] .lesson-intro,
+[data-theme='dark'] .example-clue,
+[data-theme='dark'] .method-question-list button,
+[data-theme='dark'] .method-diagram li,
+[data-theme='dark'] .method-back-top,
+[data-theme='dark'] .source-signals li,
+[data-theme='dark'] .reader-page .plain-guide,
+[data-theme='dark'] .reader-page .logic-basics {
+  background: var(--control);
+  border-color: var(--field);
+  color: var(--ink);
+}
+[data-theme='dark'] .reader-page .method-practice .options .incorrect,
+[data-theme='dark'] .error {
+  background: #4b2d37;
+  color: var(--red);
+}
+[data-theme='dark'] .workspace {
+  background: var(--cream);
+}
+[data-theme='dark'] dialog.answer-sheet,
+[data-theme='dark'] .submit-dialog section {
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-theme='dark'] .swatches button span {
+  border-color: var(--field);
+}
+[data-theme='dark'] .pen-preview,
+[data-theme='dark'] .reader-page .rich img {
+  background: #f8f5ec;
+  border-radius: 8px;
+}

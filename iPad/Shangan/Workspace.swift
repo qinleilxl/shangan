@@ -88,8 +88,29 @@ struct InkHistoryReader: View {
         Workspace(exam: page).environmentObject(notes).id(page.id)
       }
     }
-    .background(.white).foregroundStyle(Palette.ink).tint(Palette.accent)
-    .preferredColorScheme(.light).task(id: reload) { await load() }
+    .background(Palette.paper).foregroundStyle(Palette.ink).tint(Palette.accent)
+    .task(id: reload) { await load() }
+  }
+}
+
+struct QuestionLayout {
+  let columnWidth: CGFloat
+  let stemSize: CGFloat
+  var bodySize: CGFloat { stemSize - 1 }
+
+  init(size: CGSize, format: QuestionFormat) {
+    let width = size.width
+    if format == .original {
+      // Keep the old line breaks and writing area available for earlier annotations.
+      columnWidth = width >= 960 ? min(856, width * 0.665) : width
+      stemSize = 17
+    } else {
+      let landscape = width >= 1100 && width > size.height
+      columnWidth = landscape ? min(1360, (width * 0.82).rounded()) : width
+      // About 44 Chinese characters per line on a full-size 13-inch iPad.
+      let automatic = min(26, max(17, (13 + width / 120).rounded()))
+      stemSize = automatic + (format == .large ? 3 : 0)
+    }
   }
 }
 
@@ -148,14 +169,19 @@ struct Workspace: View {
         Divider()
         GeometryReader { geo in
           ScrollView {
-            sheet(geo.size)
+            sheet(geo.size, layout: QuestionLayout(size: screen.size, format: pen.questionFormat))
           }.id(q.id)
+            .background(pen.paperColor.color)
+            // Keep the entire writing surface, including history and rich text,
+            // in the same appearance as its paper, independently of the toolbar.
+            .foregroundStyle(Palette.ink).tint(Palette.accent)
+            .environment(\.colorScheme, .light)
             .scrollDismissesKeyboard(.interactively)
             .scrollDisabled(!notes.readOnly && pen.finger && pen.enabled)
         }
       }
     }
-    .background(.white)
+    .background(Palette.paper)
     .allowsHitTesting(app.clockRunning)
     .accessibilityHidden(!app.clockRunning)
     .overlay {
@@ -383,15 +409,14 @@ struct Workspace: View {
       }
   }
 
-  func sheet(_ size: CGSize) -> some View {
-    let wide = size.width >= 960
-    let textWidth = wide ? min(856, size.width * 0.665) : size.width
+  func sheet(_ size: CGSize, layout: QuestionLayout) -> some View {
+    let wide = layout.columnWidth < size.width
     let margin: CGFloat = size.width > 720 ? 32 : 18
     let tail: CGFloat = wide ? 100 : 320
     let lastY = notes.pageExtent * size.width
     return VStack(alignment: .leading, spacing: 0) {
-      questionContent.padding(.horizontal, margin).padding(.top, 20)
-        .frame(width: textWidth, alignment: .leading)
+      questionContent(layout).padding(.horizontal, margin).padding(.top, 20)
+        .frame(width: layout.columnWidth, alignment: .leading)
       if !wide { Color.clear.frame(height: tail).inkAnchor("paper") }
 
     }
@@ -400,14 +425,13 @@ struct Workspace: View {
     .overlay {
       if wide {
         HStack(spacing: 0) {
-          Color.clear.frame(width: textWidth)
+          Color.clear.frame(width: layout.columnWidth)
           Color.clear.inkAnchor("paper")
         }.allowsHitTesting(false)
       }
     }
     .writingSurface(choose: canChoose ? chooseOption : nil, navigation: navigation)
     .background(SheetBackground(style: pen.paper))
-    .background(.white)
   }
   private var navigation: QuestionNavigation? {
     guard !notes.readOnly, !app.busy, app.clockRunning, !showGrid, !askSubmit,
@@ -419,37 +443,37 @@ struct Workspace: View {
       return app.exam?.pos == target
     }
   }
-  var questionContent: some View {
-    VStack(alignment: .leading, spacing: 15) {
+  func questionContent(_ layout: QuestionLayout) -> some View {
+    VStack(alignment: .leading, spacing: max(15, layout.bodySize - 2)) {
       if let material = q.material, !material.isEmpty {
         DisclosureGroup("阅读材料", isExpanded: $showMaterial) {
-          Reading(html: material, size: 16) { loaded("material") }.padding(.vertical, 10).inkAnchor("material")
-        }.padding(14).background(
+          Reading(html: material, size: layout.bodySize) { loaded("material") }.padding(.vertical, 10).inkAnchor("material")
+        }.font(.system(size: layout.stemSize)).padding(14).background(
           Palette.accent.opacity(0.035), in: RoundedRectangle(cornerRadius: 11))
       }
-      Reading(html: q.stem) { loaded("stem") }.padding(.vertical, 8).inkAnchor("stem")
+      Reading(html: q.stem, size: layout.stemSize) { loaded("stem") }.padding(.vertical, 8).inkAnchor("stem")
       if q.essay {
-        Text("我的作答").font(.headline)
+        Text("我的作答").font(.system(size: layout.stemSize, weight: .semibold))
         if notes.readOnly || exam.finished || q.answer != nil {
-          Text(exam.answers[q.id] ?? "未作答").textSelection(.enabled)
+          Text(exam.answers[q.id] ?? "未作答").font(.system(size: layout.stemSize)).textSelection(.enabled)
         } else {
           TextEditor(text: Binding(get: { app.essayText }, set: app.editEssay)).disabled(
             app.isConfirming(q.id) || app.syncConflict?.number == exam.pos + 1 || app.busy
           )
-          .scrollContentBackground(.hidden).font(.system(size: 17)).frame(minHeight: 220).padding(8)
+          .scrollContentBackground(.hidden).font(.system(size: layout.stemSize)).frame(minHeight: 220).padding(8)
           .notebookEntry().accessibilityLabel("我的作答")
           Text("\(app.essayText.count) 字   \(app.draftStatus)").font(.footnote).foregroundStyle(
             Palette.soft)
         }
       } else {
-        VStack(spacing: 11) {
+        VStack(spacing: (layout.bodySize * 0.66).rounded()) {
           ForEach(q.options.indices, id: \.self) { index in
-            option(index)
+            option(index, size: layout.bodySize)
           }
         }.inkAnchor("options")
       }
       if exam.finished || q.answer != nil {
-        Explanation(question: q, choice: exam.answers[q.id] ?? "")
+        Explanation(question: q, choice: exam.answers[q.id] ?? "", size: layout.bodySize)
       }
     }.frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -463,17 +487,17 @@ struct Workspace: View {
     app.choose(letter)
   }
 
-  @ViewBuilder func option(_ i: Int) -> some View {
+  @ViewBuilder func option(_ i: Int, size: CGFloat) -> some View {
     let letter = String(UnicodeScalar(65 + i) ?? "?")
     let selected = (exam.answers[q.id] ?? "").contains(letter)
     let yes = q.answer?.contains(letter) == true
     let answered = exam.finished || q.answer != nil
     let color = yes ? Palette.good : (answered && selected ? Palette.bad : Palette.accent)
     let row = HStack(alignment: .center, spacing: 13) {
-      Text(letter).font(.system(size: 16, weight: .semibold)).frame(width: 32, height: 32)
+      Text(letter).font(.system(size: size, weight: .semibold)).frame(width: size * 2, height: size * 2)
         .foregroundStyle(selected || yes ? Color.white : Palette.soft)
         .background(selected || yes ? color : Palette.ground, in: RoundedRectangle(cornerRadius: 8))
-      Reading(html: q.options[i], size: 16) { loaded(String(i)) }.allowsHitTesting(false)
+      Reading(html: q.options[i], size: size) { loaded(String(i)) }.allowsHitTesting(false)
       if yes || (answered && selected) {
         StudyIcon(yes ? "ink-Check" : "ink-X").foregroundStyle(color)
       }
@@ -522,7 +546,7 @@ struct SheetBackground: View {
             path.addEllipse(in: CGRect(x: x, y: y, width: 1.5, height: 1.5))
           }
         }
-        context.fill(path, with: .color(Color(hex: "#D9E1ED")))
+        context.fill(path, with: .color(Palette.binding.opacity(0.18)))
       } else {
         let step: CGFloat = style == .grid ? 25 : 32
         for y in stride(from: step, to: size.height, by: step) {
@@ -535,7 +559,7 @@ struct SheetBackground: View {
             path.addLine(to: CGPoint(x: x, y: size.height))
           }
         }
-        context.stroke(path, with: .color(Palette.line), lineWidth: 0.65)
+        context.stroke(path, with: .color(Palette.binding.opacity(0.22)), lineWidth: 0.65)
       }
     }.allowsHitTesting(false).accessibilityHidden(true)
   }
@@ -588,7 +612,6 @@ private enum ToolPalette {
 extension View {
   fileprivate func toolPanel() -> some View {
     self.foregroundStyle(Palette.ink).tint(ToolPalette.blue)
-      .environment(\.colorScheme, .light)
       .background(ToolPalette.panel)
   }
 }
@@ -788,7 +811,7 @@ private struct ColorDot: View {
   var body: some View {
     let color = Color(hex: value)
     Circle().fill(color).frame(width: 22, height: 22)
-      .overlay(Circle().strokeBorder(Palette.ink.opacity(0.18), lineWidth: 0.7))
+      .overlay(Circle().strokeBorder(Palette.ink.opacity(0.45), lineWidth: 0.8))
       .overlay {
         if selected {
           let c = color.brushRGB
@@ -864,9 +887,54 @@ private struct BrushSlider: View {
 private struct PaperOptions: View {
   @EnvironmentObject var pen: PenSettings
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
+    ViewThatFits(in: .vertical) {
+      settings.fixedSize(horizontal: false, vertical: true)
+      ScrollView { settings }
+    }.frame(width: 348).toggleStyle(.switch).font(.system(size: 16))
+  }
+
+  private var settings: some View {
+    VStack(alignment: .leading, spacing: 14) {
       Text("纸张与手势").font(.headline)
-      IndexTabs(title: "纸张", selection: $pen.paper, choices: SheetStyle.allCases, label: { $0.rawValue })
+      HStack(spacing: 16) {
+        Text("应用外观").fixedSize()
+        AppearancePicker()
+      }
+      Divider()
+      HStack {
+        Text("题目排版")
+        Spacer()
+        IndexTabs(title: "题目排版", selection: $pen.questionFormat, choices: QuestionFormat.allCases, label: { $0.rawValue })
+      }
+      Text("切换排版会重新换行。查看旧笔迹时可选「原版」。")
+        .font(.footnote).foregroundStyle(ToolPalette.muted)
+      HStack {
+        Text("纸张纹理")
+        Spacer()
+        IndexTabs(title: "纸张纹理", selection: $pen.paper, choices: SheetStyle.allCases, label: { $0.rawValue })
+      }
+      VStack(alignment: .leading, spacing: 8) {
+        Text("纸张颜色")
+        HStack(spacing: 8) {
+          ForEach(SheetColor.allCases, id: \.self) { tone in
+            let selected = tone == pen.paperColor
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+            Button { pen.paperColor = tone } label: {
+              VStack(spacing: 5) {
+                shape.fill(tone.color).frame(height: 38)
+                  .overlay { shape.strokeBorder(selected ? Palette.accent : Palette.fieldLine, lineWidth: selected ? 2 : 1) }
+                  .overlay {
+                    if selected { StudyIcon("ink-Check", size: 20).foregroundStyle(Palette.accent) }
+                  }
+                  .environment(\.colorScheme, .light)
+                Text(tone.rawValue).font(.footnote.weight(selected ? .bold : .regular))
+                  .foregroundStyle(selected ? Palette.accent : Palette.soft)
+              }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel(tone.rawValue)
+              .accessibilityAddTraits(selected ? .isSelected : [])
+          }
+        }
+      }
       Divider()
       LabeledContent("单指左滑 / 右滑", value: "下一题 / 上一题")
       Text("看到提示后继续滑动即可切题，提前松手可取消。")
@@ -885,7 +953,7 @@ private struct PaperOptions: View {
       if pen.finger {
         Text("轻点手掌切换到浏览，即可点选、滚动和左右滑动切题。再点一次恢复书写。").font(.footnote).foregroundStyle(ToolPalette.muted)
       }
-    }.toggleStyle(.switch).font(.system(size: 16)).padding(20).frame(width: 332)
+    }.padding(20)
   }
 }
 
@@ -927,7 +995,7 @@ struct BrushOptions: View {
     .frame(width: 348).frame(idealHeight: 642, maxHeight: 690)
     .font(.system(size: 16)).buttonStyle(.plain).toggleStyle(.switch)
     .foregroundStyle(Palette.ink).tint(ToolPalette.blue)
-    .background(ToolPalette.panel).environment(\.colorScheme, .light)
+    .background(ToolPalette.panel)
     .confirmationDialog("清除本题的全部笔迹？", isPresented: $clear, titleVisibility: .visible) {
       Button("清除页面", role: .destructive) {
         notes.change([])
@@ -945,7 +1013,9 @@ struct BrushOptions: View {
       let path = Path(InkShape.preview(brush: brush, size: size))
       context.fill(path, with: .color(Color(hex: brush.color)))
     }
-    .frame(height: 83).padding(.horizontal, 18).accessibilityHidden(true)
+    .frame(height: 83).padding(.horizontal, 18)
+    .background(pen.paperColor.color, in: RoundedRectangle(cornerRadius: 10))
+    .accessibilityHidden(true)
     sectionTitle("笔样式")
     HStack(spacing: 0) {
       ForEach(pen.choices, id: \.self) { nib in
@@ -992,6 +1062,8 @@ struct BrushOptions: View {
   @ViewBuilder private var eraserPanel: some View {
     EraserPreview(
       style: pen.eraserStyle, diameter: pen.eraserDiameter, onlyMarker: pen.highlighterOnly)
+      .environment(\.colorScheme, .light)
+      .background(pen.paperColor.color, in: RoundedRectangle(cornerRadius: 10))
     sectionTitle("橡皮擦样式")
     HStack(spacing: 0) {
       ForEach(EraserStyle.allCases, id: \.self) { style in
@@ -1138,6 +1210,7 @@ struct EraserPreview: View {
 struct Explanation: View {
   let question: Question
   let choice: String
+  var size: CGFloat = 16
   @State private var expanded = true
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -1146,7 +1219,7 @@ struct Explanation: View {
         HStack {
           Text("参考答案  " + (question.answer ?? "—")).foregroundStyle(Palette.good)
           Text("你的答案  " + (choice.isEmpty ? "未答" : choice)).foregroundStyle(Palette.soft)
-        }.font(.headline)
+        }.font(size > 16 ? .system(size: size, weight: .semibold) : .headline)
       }
       if let guide = question.guide {
         DisclosureGroup("白话解析", isExpanded: $expanded) {
@@ -1154,7 +1227,7 @@ struct Explanation: View {
             ForEach(Array((guide.steps ?? []).enumerated()), id: \.offset) { i, step in
               Text("\(i+1).  ") + Text(markedText(step, focus: guide.focus?.steps.indices.contains(i) == true ? guide.focus?.steps[i] : nil))
             }
-            if let evidence = guide.evidence { Reading(html: evidence, size: 16, focus: guide.focus?.evidence) }
+            if let evidence = guide.evidence { Reading(html: evidence, size: size, focus: guide.focus?.evidence) }
             if let mistake = guide.mistake {
               (Text("你选的 \(choice) 项  ") + Text(markedText(mistake, focus: guide.focus?.mistake))).foregroundStyle(Palette.bad)
             }
@@ -1165,16 +1238,16 @@ struct Explanation: View {
             ForEach(guide.terms.indices, id: \.self) { i in
               Text(guide.terms[i].joined(separator: "　"))
             }
-          }.font(.body).lineSpacing(7).padding(.top, 9).frame(
+          }.font(size > 16 ? .system(size: size) : .body).lineSpacing(max(7, size * 0.4)).padding(.top, 9).frame(
             maxWidth: .infinity, alignment: .leading)
-        }.padding(15).background(
+        }.font(size > 16 ? .system(size: size) : .body).padding(15).background(
           Palette.accent.opacity(0.065), in: RoundedRectangle(cornerRadius: 12))
       }
       if question.essay, let reference = question.answer, !reference.isEmpty {
-        Reading(html: reference, size: 16, focus: question.focus?.reference)
+        Reading(html: reference, size: size, focus: question.focus?.reference)
       }
       if let analysis = question.analysis, !analysis.isEmpty {
-        Reading(html: analysis, size: 16, focus: question.focus?.analysis)
+        Reading(html: analysis, size: size, focus: question.focus?.analysis)
       } else {
         StationeryState("该题暂无参考解析。", compact: true)
       }

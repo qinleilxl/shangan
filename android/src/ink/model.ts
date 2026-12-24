@@ -15,6 +15,14 @@ export type Rect = { x: number; y: number; w: number; h: number }
 export type Layout = Record<string, Rect>
 export type Rubber = 'precision' | 'standard' | 'stroke'
 type Setting = { tip: number; sensitivity: number; widths: number[]; slot: number; pattern?: Pattern }
+export const paperColors = {
+  纯白: '#FFFFFF',
+  米黄: '#FBF3DC',
+  豆绿: '#E2F1E3',
+  雾蓝: '#E5EFF8',
+  浅灰: '#EDEDEB',
+}
+export const questionFormats = ['原版', '舒适', '大字'] as const
 const defaults = (tip: number, sensitivity: number, thick = false): Setting => ({
   tip,
   sensitivity,
@@ -46,10 +54,23 @@ export const initial = {
   snap: true,
   delay: 0.45,
   paper: '点阵',
+  paperColor: '纯白' as keyof typeof paperColors,
+  questionFormat: '舒适' as (typeof questionFormats)[number],
   finger: false,
   enabled: true,
 }
 export type Prefs = typeof initial
+
+// Match iPad QuestionLayout. Keep the original column and text metrics for
+// returning to handwritten annotations made with earlier versions.
+export function questionLayout(width: number, height: number, format: Prefs['questionFormat']) {
+  const original = format === '原版'
+  const wide = original ? width >= 960 : width >= 1100 && width > height
+  const column = original ? Math.min(856, width * 0.665) : Math.min(1360, Math.round(width * 0.82))
+  const automatic = Math.min(26, Math.max(17, Math.round(13 + width / 120)))
+  const stem = original ? 17 : automatic + (format === '大字' ? 3 : 0)
+  return { wide, column: wide ? column + 'px' : '100%', stem, body: stem - 1 }
+}
 export function preferences(): Prefs {
   try {
     return {

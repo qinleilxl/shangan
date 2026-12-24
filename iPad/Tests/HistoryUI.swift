@@ -132,6 +132,144 @@ import XCTest
     print("HISTORY pen settings preserved selection across dismissal and reopening")
   }
 
+  func testAppearancePreservesPaperAndInk() throws {
+    continueAfterFailure = false
+    try start(fingerDrawing: true)
+    let menu = app.buttons["纸张与手势"].firstMatch
+    let green = app.buttons["豆绿"].firstMatch
+    let dark = app.buttons["appearance.dark"].firstMatch
+    let light = app.buttons["appearance.light"].firstMatch
+    func open() {
+      menu.tap()
+      XCTAssertTrue(dark.waitForExistence(timeout: 6))
+    }
+    func close() {
+      if dark.exists {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.82)).tap()
+        XCTAssertTrue(dark.waitForNonExistence(timeout: 5))
+      }
+    }
+    func pixels(_ item: XCUIElement) throws -> Data {
+      let image = try XCTUnwrap(item.screenshot().image.cgImage)
+      let ctx = try XCTUnwrap(CGContext(data: nil, width: image.width, height: image.height,
+        bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+      ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+      return Data(bytes: try XCTUnwrap(ctx.data), count: image.width * image.height * 4)
+    }
+    func capture(_ name: String) {
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      attachment.name = name
+      attachment.lifetime = .keepAlways
+      add(attachment)
+    }
+    open()
+    green.tap()
+    app.buttons["方格"].firstMatch.tap()
+    light.tap()
+    close()
+    let from = optionD.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
+    from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 170, dy: 0)))
+    XCTAssertTrue(undo.isEnabled)
+    let printed = try pixels(optionD)
+    let toolbar = try pixels(menu)
+    capture("light-paper")
+    open()
+    dark.tap()
+    close()
+    capture("dark-paper")
+    XCTAssertLessThan(try pixels(menu)[0], 90)
+    XCTAssertGreaterThan(toolbar[0], 200)
+    XCTAssertTrue(try pixels(optionD) == printed, "Switching appearance recolored text, paper, grid or ink")
+    XCTAssertTrue(undo.isEnabled)
+    open()
+    XCTAssertTrue(dark.isSelected && green.isSelected && app.buttons["方格"].firstMatch.isSelected)
+    capture("dark-settings")
+    app.buttons["米黄"].firstMatch.tap()
+    close()
+    XCTAssertFalse(try pixels(optionD) == printed)
+    XCTAssertLessThan(try pixels(menu)[0], 90)
+    app.terminate()
+    try start(fingerDrawing: false)
+    open()
+    XCTAssertTrue(dark.isSelected && app.buttons["米黄"].firstMatch.isSelected)
+    app.buttons["纯白"].firstMatch.tap()
+    app.buttons["点阵"].firstMatch.tap()
+    app.buttons["appearance.system"].firstMatch.tap()
+    close()
+    print("HISTORY toolbar changes independently of paper, lettering, grid and handwriting")
+  }
+
+  func testQuestionFormatAndPaperColor() throws {
+    continueAfterFailure = false
+    let device = XCUIDevice.shared
+    let initial = device.orientation
+    defer { device.orientation = initial }
+    device.orientation = .landscapeLeft
+    try start(fingerDrawing: false)
+
+    let menu = app.buttons["纸张与手势"].firstMatch
+    let green = app.buttons["豆绿"].firstMatch
+    func openSettings() {
+      menu.tap()
+      XCTAssertTrue(green.waitForExistence(timeout: 4))
+    }
+    func closeSettings() {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.82)).tap()
+      XCTAssertTrue(green.waitForNonExistence(timeout: 4))
+    }
+    func capture(_ name: String) {
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      attachment.name = name
+      attachment.lifetime = .keepAlways
+      add(attachment)
+    }
+
+    openSettings()
+    app.buttons["原版"].firstMatch.tap()
+    app.buttons["空白"].firstMatch.tap()
+    closeSettings()
+    let original = optionD.frame
+    openSettings()
+    app.buttons["舒适"].firstMatch.tap()
+    green.tap()
+    XCTAssertTrue(app.buttons["空白"].firstMatch.isSelected)
+    XCTAssertTrue(green.isSelected)
+    capture("paper-settings")
+    closeSettings()
+    let comfortable = optionD.frame
+    if app.frame.width >= 960 { XCTAssertGreaterThan(comfortable.width, original.width) }
+    XCTAssertGreaterThan(comfortable.height, original.height)
+    capture("comfortable-landscape")
+    optionD.tap()
+    XCTAssertTrue(optionD.isSelected)
+    openSettings()
+    app.buttons["大字"].firstMatch.tap()
+    app.buttons["方格"].firstMatch.tap()
+    closeSettings()
+    XCTAssertGreaterThan(optionD.frame.height, comfortable.height)
+    XCTAssertTrue(optionD.isSelected)
+    let portraitWidth = min(app.frame.width, app.frame.height)
+    device.orientation = .portrait
+    // The orientation notification can arrive while the row is still rotating.
+    let settled = NSPredicate { _, _ in
+      abs(self.optionD.frame.width - (portraitWidth - 64)) < 1
+    }
+    wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 5)
+    capture("large-portrait")
+    app.terminate()
+    try start(fingerDrawing: false)
+    openSettings()
+    XCTAssertTrue(app.buttons["大字"].firstMatch.isSelected)
+    XCTAssertTrue(app.buttons["方格"].firstMatch.isSelected)
+    XCTAssertTrue(green.isSelected)
+    app.buttons["舒适"].firstMatch.tap()
+    app.buttons["点阵"].firstMatch.tap()
+    app.buttons["纯白"].firstMatch.tap()
+    closeSettings()
+    print("HISTORY question layout, rotation and paper preferences passed")
+  }
+
   func testHistory() throws {
     continueAfterFailure = true
     try start(fingerDrawing: true)

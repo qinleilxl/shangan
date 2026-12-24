@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { setPaper } from '../bridge'
 import { useQuestionSwipe } from '../../../sites/shangan/web/src/useQuestionSwipe'
 import { adjust, fit, type Shape } from './shapes'
@@ -8,6 +8,8 @@ import {
   brush,
   distance,
   mix,
+  paperColors,
+  questionLayout,
   record,
   type Layout,
   type Brush,
@@ -312,6 +314,7 @@ export function Sheet({ book, settings: p, blocked, afterErase, position, count,
     page.parentElement!.scrollTop = 0
     const measure = () => setLayout(geometry(page))
     const observer = new ResizeObserver(measure)
+    observer.observe(page.parentElement!)
     observer.observe(page)
     page.querySelectorAll('[data-area],.question').forEach((node) => observer.observe(node))
     measure()
@@ -351,17 +354,30 @@ export function Sheet({ book, settings: p, blocked, afterErase, position, count,
       if (line.aspect) for (const point of line.points) max = Math.max(max, point[1] * line.aspect)
     return max
   }, [book.strokes])
+  const { column, wide, stem, body } = questionLayout(window.innerWidth, window.innerHeight, p.questionFormat)
+  const metrics = {
+    '--column': column,
+    '--stem-size': stem + 'px',
+    '--body-size': body + 'px',
+    '--section-gap': Math.max(15, body - 2) + 'px',
+    '--option-gap': Math.round(body * 0.66) + 'px',
+    '--tail': wide ? '100px' : '320px',
+    minHeight: 'max(calc(100% + var(--tail)), calc(' + 100 * extent + 'vw + 80px))',
+  } as CSSProperties
   return (
-    <div className="scroll-sheet" style={{ touchAction: 'pan-y pinch-zoom' }}>
+    <div
+      className="scroll-sheet"
+      style={{ touchAction: 'pan-y pinch-zoom', backgroundColor: paperColors[p.paperColor] }}
+    >
       <div
         ref={ref}
         className={'sheet' + (p.enabled && p.finger ? ' finger' : '')}
         data-paper={p.paper}
-        style={{ minHeight: 'max(calc(100% + var(--tail)), calc(' + 100 * extent + 'vw + 80px))' }}
+        style={metrics}
       >
         {ink(true)}
         {children}
-        <div className="scratch" data-area="paper" />
+        <div className={wide ? 'scratch' : 'scratch below'} data-area="paper" />
         {ink(false)}
       </div>
     </div>

@@ -5,6 +5,14 @@
   var engine = navigator.userAgent.match(/Chrome\/([\d.]+)/)
   // Keep focus (including showModal's automatic focus) without showing a touch ring.
   var html = document.documentElement
+  // Pick a first paint before the deferred app bundle and native port load.
+  try {
+    var mode = localStorage.getItem('pad-appearance')
+    if (mode !== 'light' && mode !== 'dark') mode = 'system'
+    html.dataset.appearance = mode
+    html.dataset.theme =
+      mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode
+  } catch (_) {}
   document.addEventListener(
     'pointerdown',
     function () {

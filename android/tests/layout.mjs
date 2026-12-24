@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 // iPad Pro 11" content area, Android tablets, split view, and either side of the two header breakpoints.
 const sizes = [
   [1194, 834],
+  [1376, 1032],
+  [1032, 1376],
+  [1590, 1192],
   [834, 1194],
   [1280, 800],
   [1024, 768],
@@ -64,7 +67,7 @@ export async function checkLayouts(page, legacy) {
             failures.push(selector + ' overflow ' + (el.scrollWidth - el.clientWidth))
         }
         const controls = document.querySelectorAll(
-          '.runbar button,.pad-head button,.modules button,.pad-paper,.method-card,.pad-mock button,.penbar button,dialog[open] button,.side nav button, .pad-report button, .sheet [data-area=options] button',
+          '.runbar button,.pad-head button,.modules button,.pad-paper,.method-card,.pad-mock button,.penbar button,dialog[open] button,.side nav button, .pad-report button, .sheet [data-area=options] button, .appearance-modes button',
         )
         for (const el of controls) {
           if (!el.clientWidth || !el.clientHeight) continue
@@ -72,7 +75,7 @@ export async function checkLayouts(page, legacy) {
             failures.push('clipped ' + (el.getAttribute('aria-label') || el.textContent).slice(0, 22))
         }
         for (const group of document.querySelectorAll(
-          '.runbar,.status-tools,.pad-head,.paper-menus,.mock-options,dialog .buttons,.segments,.nibs,.bank-actions',
+          '.runbar,.status-tools,.pad-head,.paper-menus,.mock-options,dialog .buttons,.segments,.nibs,.bank-actions,.appearance-modes,.paper-tones',
         )) {
           const boxes = [...group.children]
             .filter((el) => el.offsetWidth)
@@ -113,10 +116,24 @@ export async function checkLayouts(page, legacy) {
           el.getBoundingClientRect(),
         )
         if (a && b) {
-          const column = innerWidth >= 960 ? Math.min(856, innerWidth * 0.665) : innerWidth
+          const column =
+            innerWidth >= 1100 && innerWidth > innerHeight
+              ? Math.min(1360, Math.round(innerWidth * 0.82))
+              : innerWidth
+          const stem = Math.min(26, Math.max(17, Math.round(13 + innerWidth / 120)))
+          const font = (selector) => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)
+          if (
+            font('.sheet [data-area=stem] .rich') !== stem ||
+            font('.sheet [data-area=options] .rich') !== stem - 1
+          )
+            failures.push('question font size')
           if (Math.abs(a.width - (column - (innerWidth > 720 ? 64 : 36))) > 1)
             failures.push('option width ' + a.width)
-          if (a.height < 56 || Math.abs(b.top - a.bottom - 11) > 1) failures.push('option height or spacing')
+          if (
+            a.height < (stem - 1) * 2 + 24 ||
+            Math.abs(b.top - a.bottom - Math.round((stem - 1) * 0.66)) > 1
+          )
+            failures.push('option height or spacing')
         }
         return [...new Set(failures)]
       })
@@ -130,9 +147,31 @@ export async function checkLayouts(page, legacy) {
     }
     await resize(sizes[0])
   }
+  const theme = (value) => page.locator('html[data-theme=' + value + ']').waitFor()
+  const sheetState = () =>
+    page.evaluate(async () => {
+      const sheet = document.querySelector('.scroll-sheet')
+      // Let the option's selection/answer transition settle before comparing palettes.
+      await Promise.all(sheet.getAnimations({ subtree: true }).map((animation) => animation.finished))
+      return [sheet, ...sheet.querySelectorAll('*')].map((el) => {
+        const style = getComputedStyle(el)
+        return [style.color, style.background, style.boxShadow, style.fontSize, style.fill, style.stroke]
+      })
+    })
   await inspect('welcome')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await theme('dark')
+  await tap('浅色')
+  await page.reload()
+  await theme('light')
+  await tap('跟随系统')
+  await theme('dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await theme('light')
   await tap('在线练习')
   await page.locator('.landscape').waitFor()
+  await tap('深色')
+  await theme('dark')
   const views = ['home', 'topics', 'methods', 'papers', 'mock', 'wrong', 'stars', 'history']
   for (const [index, name] of views.entries()) {
     await page.locator('.side nav button').nth(index).tap()
@@ -161,14 +200,50 @@ export async function checkLayouts(page, legacy) {
   await tap('关闭')
   await tap('纸张与手势')
   await inspect('paper')
+  await resize([1376, 1032])
+  const metrics = () =>
+    page.evaluate(() => [
+      document.querySelector('.sheet .question').getBoundingClientRect().width,
+      getComputedStyle(document.querySelector('.sheet [data-area=stem] .rich')).fontSize,
+    ])
+  assert.deepEqual(await metrics(), [1128, '24px'])
+  await tap('原版')
+  assert.deepEqual(await metrics(), [856, '17px'])
+  await tap('大字')
+  assert.deepEqual(await metrics(), [1128, '27px'])
+  await tap('舒适')
+  await tap('方格')
+  await tap('豆绿')
+  assert.equal(
+    await page.locator('.scroll-sheet').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(226, 241, 227)',
+  )
+  const green = await sheetState()
+  await tap('浅色')
+  await theme('light')
+  assert.deepEqual(await sheetState(), green)
   await tap('关闭')
+  await screen('green')
+  await resize(sizes[0])
   await tap('确认答案')
   await page.locator('[data-area=analysis]').waitFor()
+  await tap('纸张与手势')
+  const analysis = await sheetState()
+  await tap('深色')
+  await theme('dark')
+  assert.deepEqual(await sheetState(), analysis)
+  await tap('关闭')
   await inspect('analysis')
   await tap('交卷')
   await tap('确认交卷')
   await page.locator('.pad-report').waitFor()
   await inspect('report')
+  await page.reload()
+  await theme('dark')
+  await tap('手写体验')
+  await page.locator('.sheet[data-paper=方格]').waitFor()
+  await tap('纸张与手势')
+  assert.equal(await page.locator('.paper-tones [aria-pressed=true]').innerText(), '豆绿')
   assert.deepEqual(errors, [])
   console.log('Layout checks passed for ' + sizes.length + ' tablet sizes')
 }

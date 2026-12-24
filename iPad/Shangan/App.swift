@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 
 @MainActor struct ReaderRoot: View {
   @Environment(\.scenePhase) private var phase
+  @AppStorage(StudyAppearance.key) private var appearance = StudyAppearance.system
   @StateObject private var site: Site
   @StateObject private var app: Study
   @StateObject private var pen = PenSettings()
@@ -91,7 +92,7 @@ import UniformTypeIdentifiers
     }
     #endif
     .environmentObject(app).environmentObject(pen)
-      .foregroundStyle(Palette.ink).tint(Palette.accent).preferredColorScheme(.light)
+      .foregroundStyle(Palette.ink).tint(Palette.accent).preferredColorScheme(appearance.scheme)
       .environment(\.locale, Locale(identifier: "zh_CN"))
       .onAppear {
         if !launched {
@@ -205,6 +206,9 @@ struct LibraryShell: View {
             }
           }
         }
+        Section("应用外观") {
+          AppearancePicker().listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+        }
         Section {
           Button {
             app.sample()
@@ -285,8 +289,8 @@ private struct LibraryToolStyle: ButtonStyle {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     configuration.label
       .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44)
-      .foregroundStyle(region ? Color(hex: "#254B46") : Palette.ink)
-      .background(region ? Color(hex: "#EDF5E9") : Palette.paper, in: shape)
+      .foregroundStyle(region ? Color(day: "#254B46", night: "#B5E9D7") : Palette.ink)
+      .background(region ? Color(day: "#EDF5E9", night: "#213D39") : Palette.paper, in: shape)
       .overlay { shape.strokeBorder(region ? Color(hex: "#809B8D") : Palette.fieldLine) }
       .opacity(configuration.isPressed ? 0.72 : 1)
       .contentShape(shape)
@@ -329,8 +333,8 @@ private struct RegionPicker: View {
                       if saving == region { Text("正在保存…").font(.footnote) }
                       else if selected { StudyIcon("ink-RegionBookmark", size: 22) }
                     }.padding(.horizontal, 12).frame(minHeight: 44)
-                      .foregroundStyle(selected ? Color(hex: "#244C40") : Palette.ink)
-                      .background(selected ? Color(hex: "#DFEDDF") : .clear, in: RoundedRectangle(cornerRadius: 7))
+                      .foregroundStyle(selected ? Color(day: "#244C40", night: "#B5E9D7") : Palette.ink)
+                      .background(selected ? Color(day: "#DFEDDF", night: "#28504A") : .clear, in: RoundedRectangle(cornerRadius: 7))
                       .contentShape(Rectangle())
                   }.buttonStyle(.plain).disabled(saving != nil)
                     .accessibilityAddTraits(selected ? .isSelected : [])

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { deviceStore, Modal, type Home } from '../../sites/shangan/web/src/shared'
 import { Icon } from './bridge'
+import { AppearancePicker } from './Appearance'
 
 const preference = 'shangan-mode'
 export const online = () => localStorage.getItem(preference) === 'online'
@@ -127,6 +128,7 @@ export function BankImport({ info, localBank, first, testPen }: Props) {
               在线练习
             </button>
           </div>
+          <AppearancePicker />
         </section>
       </main>
     )
