@@ -387,3 +387,19 @@ main.mock { container-type: inline-size; container-name: mock-page; }
   .top .guest-login { font-size: 14px; }
   .top .account:has(.guest-login) .avatar { display: none; }
 }
+
+dialog.topic-dialog { width: min(850px, calc(100vw - 28px)); }
+.topic-dialog h2 { margin: 15px 0 8px; }
+.topic-dialog .hint { margin: 12px 0; }
+.topic-dialog h2 small { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.topic-dialog .topic-options {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 8px;
+}
+.topic-dialog .topic-options button[aria-pressed] {
+  justify-content: flex-start; padding: 7px 10px; text-align: left; min-height: 44px;
+}
+.topic-options button small { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 425px) {
+  .topic-dialog .topic-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topic-dialog .topic-options button[aria-pressed] { gap: 4px; padding: 6px; }
+}

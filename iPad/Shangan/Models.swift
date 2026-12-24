@@ -106,6 +106,7 @@ struct Question: Decodable, Identifiable {
   let options: [String]
   let originalNum: Int
   let material, subtopic: String?
+  var skill: String? = nil
   var answer, analysis: String?
   var guide: Guide?
   struct Focus: Decodable { let analysis, reference: FocusRanges }

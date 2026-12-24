@@ -1,4 +1,4 @@
-import { topicPool, topicQuestionKey, topicSubsets, topics, uniqueQuestions } from './topic-pool.mjs'
+import { practiceQuestion, topicPool, topicQuestionKey, topicSubsets, topics, uniqueQuestions } from './topic-pool.mjs'
 import {
   advanceClock,
   checkAbandon,
@@ -23,7 +23,8 @@ export function requireThat(ok, message) {
   if (!ok) throw Object.assign(new Error(message), { status: 400 })
 }
 export function createStudy(source, state, change, now = Date.now, hasInk = async () => false) {
-  const { bank, papers, byPaper, index, byId, getQ, paperOf, isTest, countByTopic } = source
+  const { bank, papers, byPaper, index, byId, paperOf, isTest, countByTopic } = source
+  const getQ = (id) => practiceQuestion(source, id)
   const pref = (k) => state.prefs[k]
   const listStars = () => state.stars
   function listWrong() {
@@ -89,6 +90,8 @@ export function createStudy(source, state, change, now = Date.now, hasInk = asyn
       if (reveal(s, id)) return explain(q, s.answers[id], s.method)
       delete q.answer
       delete q.analysis
+      // A specific skill can give away the pattern in a mock or a past paper.
+      if (s.mode !== 'topic') delete q.skill
       return q
     })
     return { ...publicSession(s, now()), questions, stars: listStars() }

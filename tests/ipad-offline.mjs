@@ -62,6 +62,17 @@ try {
         return response.json()
       }
       const { offline } = await request('/api/home')
+      const topic = '数量关系'
+      const region = '重庆'
+      const subsets = await request('/api/subsets?' + new URLSearchParams({ topic, region }))
+      if (subsets.some(row => row.name === '数学运算') || !subsets.find(row => row.name === '行程问题'))
+        throw Error('Missing concrete maths skills')
+      const groups = await request('/api/subsets?' + new URLSearchParams({ topic: '资料分析', region }))
+      if (!groups.find(row => row.name === '增长')?.skills?.find(item => item.name === '增长量计算'))
+        throw Error('Missing nested growth skills')
+      const run = await request('/api/start', { mode: 'topic', topic, region, subtopic: '行程问题', count: 5 })
+      if (run.questions.length !== 5 || run.questions.some(q => q.skill !== '行程问题'))
+        throw Error('Unexpected question in specialist practice')
       const { stages } = await request('/api/method-example?method=growth-threshold')
       const question = '47-515'
       if (!saved) {

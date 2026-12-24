@@ -41,7 +41,7 @@ for kind in ('project','target'):
                 'GENERATE_INFOPLIST_FILE':'YES','INFOPLIST_KEY_CFBundleDisplayName':'上岸手记',
                 'INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES','INFOPLIST_FILE':'Shangan/Resources/Launch.plist',
                 'INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad':'UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown',
-                'PRODUCT_NAME':'Shangan','CODE_SIGN_STYLE':'Automatic','CURRENT_PROJECT_VERSION':'41','MARKETING_VERSION':'2.4.5',
+                'PRODUCT_NAME':'Shangan','CODE_SIGN_STYLE':'Automatic','CURRENT_PROJECT_VERSION':'42','MARKETING_VERSION':'2.4.6',
                 'SUPPORTED_PLATFORMS':'iphoneos iphonesimulator','TARGETED_DEVICE_FAMILY':'2','SUPPORTS_MACCATALYST':'NO',
                 'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks'}
         raw=' '.join(k+' = '+quote(v)+';' for k,v in settings.items())

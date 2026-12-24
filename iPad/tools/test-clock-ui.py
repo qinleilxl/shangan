@@ -17,11 +17,12 @@ from pathlib import Path
 from simulator_compat import ui_test_target, use_ipados16_fallbacks
 
 root = Path(__file__).resolve().parents[1]
+topics = sys.argv[2:] == ["--topics"]
 guest = sys.argv[2:] == ["--guest"]
 offline = sys.argv[2:] in (["--offline"], ["--pack"])
 pack = sys.argv[2:] == ["--pack"]
-if len(sys.argv) != 2 and not (guest or offline):
-    sys.exit("usage: python3 iPad/tools/test-clock-ui.py <iPad simulator UDID> [--guest|--offline|--pack]")
+if len(sys.argv) != 2 and not (guest or offline or topics):
+    sys.exit("usage: python3 iPad/tools/test-clock-ui.py <iPad simulator UDID> [--guest|--offline|--pack|--topics]")
 simulator = sys.argv[1]
 work = Path(tempfile.mkdtemp(prefix="shangan-clock-ui-", dir="/private/tmp"))
 print(f"Isolated test output {work}", flush=True)
@@ -186,7 +187,10 @@ cmd = [
     "-parallel-testing-enabled", "NO", "-derivedDataPath", str(work / "build"),
     "-resultBundlePath", str(work / "Clock.xcresult"), "ONLY_ACTIVE_ARCH=YES",
 ]
-if pack:
+if topics:
+    for case in ("testSelectedTopicQuestions", "testTopicDeduplicatedCount", "testSubskillPractice"):
+        cmd.append("-only-testing:ClockUI/ClockUI/" + case)
+elif pack:
     cmd.append("-only-testing:ClockUI/ClockUI/testImportAndRefresh")
 elif offline:
     cmd.append("-only-testing:ClockUI/ClockUI/testOfflineStorage")

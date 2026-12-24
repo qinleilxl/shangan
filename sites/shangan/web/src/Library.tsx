@@ -143,24 +143,52 @@ export function PaperDialog({ p, ctx, close, mock }: { p: Paper; mock: boolean }
     </Modal>
   )
 }
+type TopicChoice = { name: string; count: number }
+type TopicSubset = TopicChoice & { total?: number; skills?: TopicChoice[] }
+
+function TopicChoices({ rows, selected, set, label }: {
+  rows: TopicChoice[]
+  selected: string
+  set: (name: string) => void
+  label: string
+}) {
+  return (
+    <div className="choices topic-options" role="group" aria-label={label}>
+      {rows.map(({ name, count }) => (
+        <button key={name} type="button" aria-pressed={selected === name} aria-label={name}
+          aria-description={format(count) + ' 道题'} onClick={() => set(name)}>
+          <span>{name}</span><small>{format(count)}</small>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function TopicDialog({ t, ctx, close }: { t: Topic } & Options) {
   const papers = ctx.papers.filter((p) => p.subject === '行测')
   const [region, setRegion] = useState('')
   const [year, setYear] = useState('')
   const [count, setCount] = useState('10')
-  const [sub, setSub] = useState('')
+  const [group, setGroup] = useState('')
+  const [skill, setSkill] = useState('')
+  const selectGroup = (name: string) => {
+    setGroup(name)
+    setSkill('')
+  }
   const [mode, setMode] = useState('逐题练习')
   const [timing, setTiming] = useState<Timing>('daily')
   const [minutes, setMinutes] = useState('10')
   const subsetPath = '/api/subsets?' + new URLSearchParams({ topic: t.topic, region, year })
-  const { value: subsets, error, retry } = useLibraryRead<{ name: string; count: number; total?: number }[]>(subsetPath)
-  useEffect(() => { setSub('') }, [subsetPath])
-  const available = sub
-    ? subsets?.find((s) => s.name === sub)?.count ?? 0
-    : subsets?.[0]?.total ?? (subsets ?? []).reduce((n, s) => n + s.count, 0)
+  const { value: subsets, error, retry } = useLibraryRead<TopicSubset[]>(subsetPath)
+  useEffect(() => { selectGroup('') }, [subsetPath])
+  const selected = subsets?.find((s) => s.name === group)
+  const total = subsets?.[0]?.total ?? (subsets ?? []).reduce((n, s) => n + s.count, 0)
+  const available = skill ? selected?.skills?.find((s) => s.name === skill)?.count ?? 0
+    : group ? selected?.count ?? 0 : total
+  const hasGroups = subsets?.some((row) => row.skills?.length)
   const timed = mode === '限时测试'
   return (
-    <Modal title={t.topic} close={close}>
+    <Modal title={t.topic} close={close} cls="topic-dialog">
       <div className="filters">
         <Select
           label="地区"
@@ -180,12 +208,18 @@ export function TopicDialog({ t, ctx, close }: { t: Topic } & Options) {
           onChange={setYear}
         />
       </div>
-      <h2>选择考点</h2>
-      <Choices
-        values={['全部考点', ...(subsets ?? []).map((s) => s.name).filter(Boolean)]}
-        value={sub || '全部考点'}
-        set={(s) => setSub(s === '全部考点' ? '' : s)}
-      />
+      <h2>{hasGroups ? '选择题型' : '选择考点'}{hasGroups && <small>选中题型后可细分考点</small>}</h2>
+      {!!total && <TopicChoices label={hasGroups ? '选择题型' : '选择考点'}
+        rows={[{ name: '全部考点', count: total }, ...(subsets ?? []).filter((s) => s.name)]}
+        selected={group || '全部考点'} set={(s) => selectGroup(s === '全部考点' ? '' : s)} />}
+      {selected?.skills?.length ? (
+        <>
+          <h2>细分考点</h2>
+          <TopicChoices label="细分考点"
+            rows={[{ name: '本类全部', count: selected.count }, ...selected.skills]}
+            selected={skill || '本类全部'} set={(s) => setSkill(s === '本类全部' ? '' : s)} />
+        </>
+      ) : null}
       <h2>练习题量</h2>
       <Choices segmentLabel="练习题量"
         values={['5', '10', '15', '20', '30'].map((n) => n + ' 题')}
@@ -204,7 +238,7 @@ export function TopicDialog({ t, ctx, close }: { t: Topic } & Options) {
             mode: 'topic',
             timing: timed ? timing : undefined,
             topic: t.topic,
-            subtopic: sub,
+            subtopic: skill || group,
             region,
             year,
             count: +count,

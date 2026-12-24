@@ -142,7 +142,7 @@ struct Workspace: View {
     if exam.usesClock { loadedParts.insert(q.id + "/" + part) }
   }
   var topic: String {
-    [q.topic, q.subtopic ?? "", "原题第 \(q.originalNum) 题"].filter { !$0.isEmpty }.joined(
+    [q.topic, q.skill ?? q.subtopic ?? "", "原题第 \(q.originalNum) 题"].filter { !$0.isEmpty }.joined(
       separator: " · ")
   }
   var body: some View {

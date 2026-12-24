@@ -66,6 +66,7 @@ export type Question = {
   material: string
   topic: string
   subtopic: string
+  skill?: string
   originalNum: number
 }
 export type Session = Recent & {

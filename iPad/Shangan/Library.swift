@@ -952,6 +952,11 @@ private struct TopicSubset: Decodable {
   let name: String?
   let count: Int
   let total: Int?
+  let skills: [Skill]?
+  struct Skill: Decodable {
+    let name: String
+    let count: Int
+  }
 }
 
 private struct TopicSetup: View {
@@ -985,14 +990,26 @@ private struct TopicSetupForm: View {
   let path: String
   @ObservedObject var page: LibraryResource<[TopicSubset]>
   @State private var subtopic = ""
+  @State private var skill = ""
   @State private var count = 10
   @State private var timed = false
   @State private var timing = Timing.daily
 
-  private var available: Int {
+  private var selectedGroup: TopicSubset? { page.value?.first { $0.name == subtopic } }
+
+  private var total: Int {
     guard let rows = page.value else { return 0 }
-    if !subtopic.isEmpty { return rows.first { $0.name == subtopic }?.count ?? 0 }
     return rows.first?.total ?? rows.reduce(0) { $0 + $1.count }
+  }
+
+  private var available: Int {
+    if !skill.isEmpty { return selectedGroup?.skills?.first { $0.name == skill }?.count ?? 0 }
+    return subtopic.isEmpty ? total : selectedGroup?.count ?? 0
+  }
+
+  private func selectGroup(_ name: String) {
+    subtopic = name
+    skill = ""
   }
 
   private func load(force: Bool = false) async {
@@ -1002,13 +1019,13 @@ private struct TopicSetupForm: View {
   private var filters: some View {
     HStack {
       BookmarkMenu(title: "地区", current: region.isEmpty ? "全国" : region, selection: Binding(
-        get: { region }, set: { if $0 != region { subtopic = ""; year = 0; region = $0 } }
+        get: { region }, set: { if $0 != region { selectGroup(""); year = 0; region = $0 } }
       )) {
         Text("全国").tag("")
         ForEach(Set(papers.map(\.region)).sorted(), id: \.self) { Text($0).tag($0) }
       }
       BookmarkMenu(title: "年份", current: year == 0 ? "全部年份" : String(year), selection: Binding(
-        get: { year }, set: { if $0 != year { subtopic = ""; year = $0 } }
+        get: { year }, set: { if $0 != year { selectGroup(""); year = $0 } }
       )) {
         Text("全部年份").tag(0)
         ForEach(Set(papers.filter { region.isEmpty || $0.region == region }.map(\.year)).sorted(by: >),
@@ -1017,23 +1034,34 @@ private struct TopicSetupForm: View {
     }
   }
 
-  private func choice(_ value: String, title: String) -> some View {
-    let selected = subtopic == value
-    return Button { subtopic = value } label: {
+  private let columns = [GridItem(.adaptive(minimum: 146), spacing: 8)]
+
+  private func choice(_ value: String, title: String, count: Int, detail: Bool = false) -> some View {
+    let selected = (detail ? skill : subtopic) == value
+    return Button {
+      if detail { skill = value } else { selectGroup(value) }
+    } label: {
       HStack(spacing: 5) {
-        Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
-        Spacer(minLength: 0)
         if selected { Image(systemName: "checkmark").font(.caption.bold()) }
-      }.padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
+        Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
+          .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 0)
+        Text(count.formatted()).font(.caption.monospacedDigit()).foregroundStyle(Palette.soft)
+      }.padding(.horizontal, 10).padding(.vertical, 5).frame(maxWidth: .infinity, minHeight: 44)
         .foregroundStyle(selected ? Palette.accent : Palette.ink)
         .background(selected ? Palette.wash : Palette.paper, in: RoundedRectangle(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Palette.accent : Palette.line) }
-    }.buttonStyle(.plain).accessibilityLabel(title)
-      .accessibilityIdentifier("topic.sub." + value).accessibilityAddTraits(selected ? .isSelected : [])
+    }.buttonStyle(.plain).accessibilityLabel(title).accessibilityValue("\(count) 道题")
+      .accessibilityIdentifier((detail ? "topic.skill." : "topic.sub.") + value)
+      .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   @ViewBuilder private var choices: some View {
-    Text("选择考点").font(.headline)
+    let grouped = page.value?.contains { !($0.skills ?? []).isEmpty } == true
+    HStack {
+      Text(grouped ? "选择题型" : "选择考点").font(.headline)
+      if grouped { Text("选中题型后可细分考点").font(.footnote).foregroundStyle(Palette.soft) }
+    }
     if let error = page.error {
       Text(error).foregroundStyle(Palette.soft)
       Button("重新加载考点") { Task { await load(force: true) } }
@@ -1041,9 +1069,20 @@ private struct TopicSetupForm: View {
       if rows.isEmpty {
         Text("当前范围暂无题目，请调整地区或年份。").foregroundStyle(Palette.soft)
       } else {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 106), spacing: 8)], spacing: 8) {
-          choice("", title: "全部考点")
-          ForEach(rows.compactMap(\.name).filter { !$0.isEmpty }, id: \.self) { choice($0, title: $0) }
+        LazyVGrid(columns: columns, spacing: 8) {
+          choice("", title: "全部考点", count: total)
+          ForEach(rows, id: \.name) { row in
+            if let name = row.name, !name.isEmpty { choice(name, title: name, count: row.count) }
+          }
+        }
+        if let group = selectedGroup, let skills = group.skills, !skills.isEmpty {
+          Text("细分考点").font(.headline)
+          LazyVGrid(columns: columns, spacing: 8) {
+            choice("", title: "本类全部", count: group.count, detail: true)
+            ForEach(skills, id: \.name) { item in
+              choice(item.name, title: item.name, count: item.count, detail: true)
+            }
+          }
         }
         Text("可选 \(available) 道题，随机抽取").font(.footnote).foregroundStyle(Palette.soft)
           .accessibilityIdentifier("topic.available")
@@ -1055,7 +1094,7 @@ private struct TopicSetupForm: View {
 
   private func start() {
     var params: [String: Any] = [
-      "mode": "topic", "topic": topic, "subtopic": subtopic, "count": count, "minutes": timed ? count : 0,
+      "mode": "topic", "topic": topic, "subtopic": skill.isEmpty ? subtopic : skill, "count": count, "minutes": timed ? count : 0,
     ]
     if timed { params["timing"] = timing.rawValue }
     if !region.isEmpty { params["region"] = region }

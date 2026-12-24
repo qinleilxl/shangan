@@ -2,7 +2,7 @@
 
 **[下载完整离线题库](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan.bank)** · [导入、更新与来源说明](../docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-Papers.csv)
 
-**[下载 Android 平板版 1.2.8](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.8/ShanganPad-1.2.8.apk)** · [版本说明与 SHA-256 校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.8)
+**[下载 Android 平板版 1.2.9](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.9/ShanganPad-1.2.9.apk)** · [版本说明与 SHA-256 校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.9)
 
 适用于 Android 8.0 及以上平板。需要启用系统 WebView。已在 Android 11 自带的 WebView 83 上验证离线首次启动和题库导入。安装包不依赖 Google Play 服务或品牌手写笔 SDK。首次打开点「导入离线题库」，在系统文件选择器中选择已下载的 `Shangan.bank`。校验通过后可断网刷题，题目和已收录配图均在本机读取。以后在侧栏点「更新题库」即可更换文件。登录和云同步需要网络。已安装同签名旧版时，直接覆盖安装以保留本机记录。
 
@@ -44,10 +44,11 @@
 
 1.2.3 修复了部分 Android 平板点选答案时，蓝色圆角边框外多出一圈直角细框的问题。使用外接键盘时，按 Tab 仍会显示焦点提示。已安装同签名 1.2.2 的用户可以直接覆盖安装，无需重新导入题库。
 
-若 1.2.0 或 1.2.1 停留在「正在打开上岸手记」，直接覆盖安装 1.2.8，无需卸载、清除数据或重下题库。首次打开可在断网状态下选择「体验手写」或「导入离线题库」。若仍无法启动，点「重新打开」，并在反馈中附上设备型号、系统版本和页面显示的 WebView 版本。
+若 1.2.0 或 1.2.1 停留在「正在打开上岸手记」，直接覆盖安装 1.2.9，无需卸载、清除数据或重下题库。首次打开可在断网状态下选择「体验手写」或「导入离线题库」。若仍无法启动，点「重新打开」，并在反馈中附上设备型号、系统版本和页面显示的 WebView 版本。
 
 ## 答题与手写
 
+- 从 1.2.9 起，专项练习支持按考点筛题。数量关系可直接选行程、工程、概率等题型，其他模块可在题型下继续选考点。
 - 从 1.2.8 起，在侧栏或「纸张与手势」中选择应用外观。默认跟随系统，也可固定浅色或深色。夜间切换界面外观时，纸色、题图、答案解析和笔迹保持原色。
 - 在「纸张与手势」中选择题目排版。「舒适」随窗口大小调整字号，横屏宽窗口在右侧留出演算区，竖屏和窄窗口在下方留白。「大字」再放大 3 个 CSS 像素。换行变化会影响旧批注的位置，可切回「原版」并使用原来的屏幕方向查看。
 - 纸色默认纯白，可换成米黄、豆绿、雾蓝或浅灰，搭配空白、点阵、横线或方格。纸色、纹理、排版和外观保存在本机。

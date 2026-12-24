@@ -262,7 +262,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
     const bySkill = s.mode === 'topic' || s.mode === 'method'
     const groups = new Map<string, { count: number; correct: number }>()
     for (const q of scored) {
-      const name = (bySkill && q.subtopic) || q.topic
+      const name = (bySkill && (q.skill || q.subtopic)) || q.topic
       const group = groups.get(name) ?? { count: 0, correct: 0 }
       group.count += 1
       if (answers[q.id]?.trim() && answers[q.id] === q.answer) group.correct += 1
@@ -408,6 +408,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
           </div>
           <p className="origin">
             {q.title} · 第 {q.originalNum} 题
+            {s.mode === 'topic' && q.skill && ' · ' + q.topic + ' · ' + q.skill}
           </p>
           <InkBook ref={ink} session={s.id} question={q.id}>
             {q.material && (
@@ -486,7 +487,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
                 ) : (
                   q.answer && <Rich text={q.answer} focus={q.focus?.reference} />
                 )}
-                <div className="muted">{[q.topic, q.subtopic].filter(Boolean).join(' · ')}</div>
+                <div className="muted">{[q.topic, q.skill || q.subtopic].filter(Boolean).join(' · ')}</div>
                 {q.guide && <Guide key={q.id} guide={q.guide} choice={answer} />}
                 {q.analysis ? (
                   <InkArea area="analysis">

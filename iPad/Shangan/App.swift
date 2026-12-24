@@ -393,7 +393,7 @@ struct Report: View {
   }
 
   private func group(_ q: Question) -> String {
-    if ["topic", "method"].contains(exam.mode), let subtopic = q.subtopic, !subtopic.isEmpty {
+    if ["topic", "method"].contains(exam.mode), let subtopic = q.skill ?? q.subtopic, !subtopic.isEmpty {
       return subtopic
     }
     return q.topic

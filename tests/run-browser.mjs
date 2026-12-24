@@ -18,9 +18,9 @@ try {
       throw new Error('测试服务启动失败')
     }),
   ])
-  for (const test of process.argv.includes('--figures')
+  for (const test of process.argv.includes('--topics') ? ['topic-browser'] : process.argv.includes('--figures')
     ? ['figures']
-    : ['screens', 'browser', 'clock-browser', 'method-browser', 'figure-methods-browser', 'report-browser', 'library-cache-browser', 'region-browser']) {
+    : ['screens', 'browser', 'topic-browser', 'clock-browser', 'method-browser', 'figure-methods-browser', 'report-browser', 'library-cache-browser', 'region-browser']) {
     const child = spawn(process.execPath, ['tests/' + test + '.mjs'], { stdio: 'inherit' })
     const [code] = await once(child, 'exit')
     if (code) throw new Error(test + ' 测试失败')

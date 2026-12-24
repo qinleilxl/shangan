@@ -99,7 +99,7 @@ function Report({ s, jump, home }: { s: Session; jump: GridProps['jump']; home: 
   const answered = s.questions.filter((q) => s.answers[q.id]?.trim()).length
   const groups = new Map<string, Question[]>()
   for (const q of objective) {
-    const key = (['topic', 'method'].includes(s.mode) && q.subtopic) || q.topic
+    const key = (['topic', 'method'].includes(s.mode) && (q.skill || q.subtopic)) || q.topic
     groups.set(key, [...(groups.get(key) || []), q])
   }
   useEffect(() => {
@@ -371,7 +371,7 @@ export function Workspace({ initial, user, leave }: Props) {
           </div>
           <p>
             <span>{kind} · </span>
-            {[q.topic, q.subtopic, '原题第 ' + q.originalNum + ' 题'].filter(Boolean).join(' · ')}
+            {[q.topic, q.skill || q.subtopic, '原题第 ' + q.originalNum + ' 题'].filter(Boolean).join(' · ')}
           </p>
         </div>
         {!s.ended && s.minutes > 0 && (

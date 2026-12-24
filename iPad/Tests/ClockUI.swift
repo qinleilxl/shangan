@@ -532,6 +532,46 @@ import XCTest
     }
   }
 
+  func testSubskillPractice() async throws {
+    struct Item: Decodable { let topic, skill: String }
+    struct Session: Decodable { let title: String; let questions: [Item] }
+    continueAfterFailure = false
+    app.launch()
+    tap("专项练习")
+    tap("topic.module.数量关系")
+    tap("topic.sub.行程问题")
+    XCTAssertTrue(button("topic.sub.行程问题").isSelected)
+    XCTAssertFalse(button("topic.sub.数学运算").exists)
+    shot("quantity-topics")
+    tap("取消")
+    tap("topic.module.言语理解与表达")
+    tap("topic.sub.片段阅读")
+    tap("topic.skill.标题选择")
+    XCTAssertTrue(button("topic.skill.标题选择").isSelected)
+    shot("reading-skills")
+    tap("年份")
+    tap("2026")
+    XCTAssertTrue(button("全部考点").isSelected)
+    XCTAssertFalse(button("topic.skill.标题选择").exists)
+    tap("取消")
+    tap("topic.module.资料分析")
+    tap("topic.sub.增长")
+    tap("topic.skill.增长量计算")
+    tap("5 题")
+    let existing = Set(try await recent().map(\.id))
+    tap("开始练习")
+    XCTAssertTrue(button("保存并退出").waitForExistence(timeout: 12))
+    let history = try await recent()
+    let id = try XCTUnwrap(history.first { !existing.contains($0.id) }?.id)
+    let url = try XCTUnwrap(URL(string: "__CLOCK_ORIGIN__/api/session?id=" + id))
+    let (data, _) = try await URLSession.shared.data(from: url)
+    let session = try JSONDecoder().decode(Session.self, from: data)
+    XCTAssertEqual(session.title, "增长量计算专项练习")
+    XCTAssertEqual(session.questions.count, 5)
+    XCTAssertTrue(session.questions.allSatisfy { $0.topic == "资料分析" && $0.skill == "增长量计算" })
+    leave()
+  }
+
   func testTopicDeduplicatedCount() {
     continueAfterFailure = false
     app.launch()
