@@ -1,0 +1,48 @@
+name: Publish Shangan clients 1.2.10 and 2.4.7 (44)
+on:
+  push:
+    branches: [publish/clients-1.2.10-2.4.7]
+permissions:
+  contents: write
+concurrency: shangan-clients-1210-247-44
+jobs:
+  publish:
+    if: github.repository == 'qinleilxl/shangan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      TARGET: c5b1cc0de436591c7706a6ba85009831d79fc6e9
+      TAG: android-v1.2.10
+      ZIP: Shangan-iPad-2.4.7-44.zip
+      APK: ShanganPad-1.2.10.apk
+    steps:
+      - name: Verify source, client packages and release checksums
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=4 origin "$GITHUB_SHA" "refs/tags/$TAG:refs/tags/$TAG"
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse "$TAG^{commit}")" = "$TARGET"
+          test "$(git rev-parse HEAD^)" = "$TARGET"
+          cd payload
+          sha256sum --check SHA256SUMS.txt
+          unzip -tq Shangan-Web.zip
+          test "$(unzip -Z1 Shangan-Web.zip | sort | xargs)" = "index.html offline-sw.js"
+          unzip -tq "$APK"
+          unzip -tq "$ZIP"
+          test "$(unzip -z "$ZIP" | tail -1)" = "$TARGET"
+          unzip -p "$ZIP" iPad/Shangan.xcodeproj/project.pbxproj >project.pbxproj
+          test "$(grep -Fc 'IPHONEOS_DEPLOYMENT_TARGET = 16.0;' project.pbxproj)" = 2
+          test "$(grep -Fc 'CURRENT_PROJECT_VERSION = 44;' project.pbxproj)" = 2
+          test "$(grep -Fc 'MARKETING_VERSION = 2.4.7;' project.pbxproj)" = 2
+          if grep -q DEVELOPMENT_TEAM project.pbxproj; then exit 1; fi
+      - name: Publish signed Android APK, iPad Xcode project and offline web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "payload/$APK" "payload/$ZIP" payload/Shangan-Web.zip payload/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "上岸手记 · 应用外观移至首页右上角 · Android 1.2.10、iPad 2.4.7（44）" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,url \
+            --jq 'select(.isDraft == false and .isPrerelease == false and (.assets | length == 4)) | .url' | grep -F "/releases/tag/$TAG"

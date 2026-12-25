@@ -1,0 +1,3 @@
+9f48beac4746cc4a4bcc0009464448bd40fe5a1ef7bcb83e2bf75ed67b735d92  ShanganPad-1.2.10.apk
+efe615b2049eb64d95e5605de5260772eabce35db9fe678c0ad2c73957df1539  Shangan-Web.zip
+8b2800711ffae590f552aaaaafeda87599cbeb74823c8c01949bb9d6ceb69833  Shangan-iPad-2.4.7-44.zip
