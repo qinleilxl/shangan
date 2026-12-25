@@ -206,9 +206,6 @@ struct LibraryShell: View {
             }
           }
         }
-        Section("应用外观") {
-          AppearancePicker().listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
-        }
         Section {
           Button {
             app.sample()
@@ -278,6 +275,7 @@ struct LibraryShell: View {
         RegionPicker(current: home.region)
         Button { app.sync() } label: { StudyIcon("ink-Sync", size: 18) }
           .buttonStyle(LibraryToolStyle()).accessibilityLabel("同步").help("同步")
+        LibraryAppearanceMenu()
       }.disabled(app.busy)
     }
   }
@@ -294,6 +292,53 @@ private struct LibraryToolStyle: ButtonStyle {
       .overlay { shape.strokeBorder(region ? Color(hex: "#809B8D") : Palette.fieldLine) }
       .opacity(configuration.isPressed ? 0.72 : 1)
       .contentShape(shape)
+  }
+}
+
+private struct LibraryAppearanceMenu: View {
+  @AppStorage(StudyAppearance.key) private var appearance = StudyAppearance.system
+  @State private var presented = false
+
+  private func icon(_ mode: StudyAppearance) -> String {
+    switch mode {
+    case .system: "circle.lefthalf.filled"
+    case .light: "sun.max"
+    case .dark: "moon"
+    }
+  }
+
+  var body: some View {
+    Button { presented = true } label: {
+      Image(systemName: icon(appearance)).font(.system(size: 19, weight: .medium))
+    }.buttonStyle(LibraryToolStyle())
+      .accessibilityLabel("应用外观").accessibilityValue(appearance.title)
+      .accessibilityIdentifier("appearance.menu").help("应用外观")
+      .studyPopover(isPresented: $presented, panel: Palette.paper) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("应用外观").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.soft)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+          ForEach(StudyAppearance.allCases, id: \.self) { mode in
+            let selected = mode == appearance
+            Button {
+              appearance = mode
+              presented = false
+            } label: {
+              HStack(spacing: 10) {
+                Image(systemName: icon(mode)).frame(width: 22)
+                Text(mode.title)
+                Spacer()
+                if selected { Image(systemName: "checkmark").font(.body.bold()) }
+              }.font(.body.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Palette.accent : Palette.ink)
+                .padding(.horizontal, 12).frame(minHeight: 46)
+                .background(selected ? Palette.wash : .clear, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+            }.buttonStyle(.plain)
+              .accessibilityLabel(mode.title).accessibilityIdentifier("appearance." + mode.rawValue)
+              .accessibilityAddTraits(selected ? .isSelected : [])
+          }
+        }.padding(8).frame(width: 212).background(Palette.paper)
+      }
   }
 }
 

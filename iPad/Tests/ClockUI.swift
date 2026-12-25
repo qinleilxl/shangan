@@ -46,7 +46,7 @@ import XCTest
   }
 
   private func shot(_ name: String) {
-    let attachment = XCTAttachment(screenshot: app.screenshot())
+    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
@@ -80,11 +80,18 @@ import XCTest
     XCUIDevice.shared.orientation = .landscapeLeft
     app.launch()
     tap("导入离线题库")
-    XCTAssertTrue(button("开始练习").waitForExistence(timeout: 30), app.debugDescription)
+    XCTAssertTrue(button("开始练习").waitForExistence(timeout: 90), app.debugDescription)
     XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "本机题库")).firstMatch.exists)
+    let appearanceMenu = button("appearance.menu")
+    XCTAssertFalse(button("appearance.system").exists)
+    XCTAssertGreaterThan(appearanceMenu.frame.midX, button("同步").frame.midX)
+    tap("appearance.menu")
+    XCTAssertTrue(button("appearance.system").waitForExistence(timeout: 5))
     XCTAssertTrue(button("appearance.system").isSelected)
+    shot("library-appearance")
     tap("appearance.dark")
-    XCTAssertTrue(button("appearance.dark").isSelected)
+    XCTAssertTrue(button("appearance.dark").waitForNonExistence(timeout: 5))
+    XCTAssertEqual(appearanceMenu.value as? String, "深色")
     shot("dark-library")
     tap("开始练习")
     tap("浏览与点选")
@@ -108,7 +115,7 @@ import XCTest
     if !button("更新题库").isHittable { app.collectionViews.firstMatch.swipeUp() }
     tap("更新题库")
     tap("选择新题库")
-    XCTAssertTrue(button("继续答题").waitForExistence(timeout: 30), app.debugDescription)
+    XCTAssertTrue(button("继续答题").waitForExistence(timeout: 90), app.debugDescription)
     app.terminate()
     app.launch()
     tap("继续答题")

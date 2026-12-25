@@ -34,7 +34,7 @@
 
 ### Android 平板
 
-1. 安装 [ShanganPad-1.2.9.apk](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.9/ShanganPad-1.2.9.apk)。需 Android 8.0 或更高版本，并启用系统 WebView。如果旧版卡在「正在打开上岸手记」，直接覆盖安装同签名的 1.2.9 即可，请勿卸载或清除应用数据。
+1. 安装 [ShanganPad-1.2.10.apk](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.10/ShanganPad-1.2.10.apk)。需 Android 8.0 或更高版本，并启用系统 WebView。如果旧版卡在「正在打开上岸手记」，直接覆盖安装同签名的 1.2.10 即可，请勿卸载或清除应用数据。
 2. 把 `Shangan.bank` 放到平板的「下载」文件夹。打开上岸手记，点「导入离线题库」，在文件选择器中选中它。
 3. 保持应用在前台，等待校验和保存完成。进入学习首页后，可在侧栏查看题次和版本。窄屏请点左上角展开侧栏。用「手写体验」检查笔尖和手指，系统无法区分时可切换到兼容书写模式。
 
@@ -45,14 +45,14 @@
 
 ### 电脑离线网页
 
-1. 解压 [Shangan-Web.zip](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.9/Shangan-Web.zip)，保留整个文件夹，用新版 Chrome 或 Edge 打开其中的 `index.html`。无需启动服务器。
+1. 解压 [Shangan-Web.zip](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.10/Shangan-Web.zip)，保留整个文件夹，用新版 Chrome 或 Edge 打开其中的 `index.html`。无需启动服务器。
 2. 在首页或「我的学习」点「导入离线题库」，选择 `Shangan.bank`。导入后请继续用同一浏览器、同一用户配置和文件位置打开。避免使用无痕窗口。
 
 **检查是否成功**　看到「本机题库」和 96,654 题次后，可断网打开一套试卷，做一题，选择「保存并退出」，再打开「继续答题」检查进度。
 
 ## 切换在线与本机题库
 
-Android 1.2.9、iPad 2.4.6 和[在线网页](https://shangan.qinleilxl.com)支持保留本机文件，同时使用在线题库。已导入版本 `cc907d26ce` 的用户无需重复下载或导入。
+Android 1.2.10、iPad 2.4.7 和[在线网页](https://shangan.qinleilxl.com)支持保留本机文件，同时使用在线题库。已导入版本 `cc907d26ce` 的用户无需重复下载或导入。
 
 - **使用在线题库**　保存当前作答后，在 Android 或 iPad 的侧栏点「重新联网」。游客看到「在线题库 · 本机题库已保留」后，即可使用在线题库。点「本机练习」切回。
 - **在线网页**　打开「我的学习」选择「导入离线题库」。导入完成后，在首页或「我的学习」切换。单独下载的 `Shangan-Web.zip` 只在本机使用，不连接在线服务。浏览器会按站点分别保存记录。

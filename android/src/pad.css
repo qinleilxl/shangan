@@ -2065,12 +2065,52 @@ dialog.answer-sheet {
   color: var(--ink);
   text-align: left;
 }
-.side .appearance {
-  font-size: 15px;
-  margin: 0 0 10px;
+.appearance-menu {
+  position: fixed;
+  left: auto;
+  bottom: auto;
+  margin: 0;
+  padding: 0;
+  width: min(212px, calc(100vw - 20px));
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px #0f203226;
 }
-.side .appearance > div:first-child {
-  margin-left: 16px;
+.appearance-menu::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.appearance-menu > div {
+  padding: 8px;
+}
+.appearance-menu h2 {
+  margin: 0;
+  padding: 6px 12px 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.appearance-menu button {
+  display: grid;
+  grid-template-columns: 22px 1fr 20px;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 0 12px;
+  min-height: 46px;
+  border-radius: 10px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.appearance-menu button:active,
+.appearance-menu button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--blue);
+  font-weight: 600;
 }
 .paper-menu .appearance {
   display: grid;

@@ -30,7 +30,7 @@ import {
   type View,
 } from '../../sites/shangan/web/src/shared'
 import { Icon, useBack } from './bridge'
-import { AppearancePicker, AppearanceProvider } from './Appearance'
+import { AppearanceMenu, AppearanceProvider } from './Appearance'
 import { sample } from './sample'
 import { Workspace } from './Workspace'
 import '../../sites/shangan/web/src/notebook.css'
@@ -418,7 +418,6 @@ function App() {
             ))}
           </nav>
           <hr />
-          <AppearancePicker />
           <button onClick={() => show(sample())}>
             <Icon name="FountainPen" />
             手写体验
@@ -479,6 +478,7 @@ function App() {
             <button aria-label="同步" onClick={() => work('正在同步…', () => read(true))}>
               <Icon name="Sync" size={18} />
             </button>
+            <AppearanceMenu />
           </header>
           <h1 className="pad-title">{nav[view]}</h1>
           {!modal && error && (
