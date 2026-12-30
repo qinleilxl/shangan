@@ -1,0 +1,43 @@
+name: Publish Shangan Android 1.2.17
+on:
+  push:
+    branches: [publish/android-1.2.17]
+permissions:
+  contents: write
+concurrency: shangan-android-1217
+jobs:
+  publish:
+    if: github.repository == 'qinleilxl/shangan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      TARGET: d226e21787cff4b0a5e78d76875322f3df895a81
+      TAG: android-v1.2.17
+      APK: ShanganPad-1.2.17.apk
+    steps:
+      - name: Verify the Android source tag, APK and release checksum
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=4 origin "$GITHUB_SHA" "refs/tags/$TAG:refs/tags/$TAG"
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse "$TAG^{commit}")" = "$TARGET"
+          test "$(git rev-parse HEAD^)" = "$TARGET"
+          cd payload
+          sha256sum --check SHA256SUMS.txt
+          unzip -tq "$APK"
+          unzip -p "$APK" classes.dex > "$RUNNER_TEMP/shangan.dex"
+          grep -aFq 'OPD2101' "$RUNNER_TEMP/shangan.dex"
+          if grep -aEq 'ShanganTaps|TapTrace|contactsBefore=' "$RUNNER_TEMP/shangan.dex"; then exit 1; fi
+          unzip -p "$APK" assets/pad.js > "$RUNNER_TEMP/pad.js"
+          if grep -aFq 'trace-' "$RUNNER_TEMP/pad.js"; then exit 1; fi
+      - name: Publish the signed Android APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "payload/$APK" payload/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "上岸手记 Android 1.2.17 · 修复 OPPO Pad 三指双击重做" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,url \
+            --jq 'select(.isDraft == false and .isPrerelease == false and (.assets | length == 2)) | .url' | grep -F "/releases/tag/$TAG"
