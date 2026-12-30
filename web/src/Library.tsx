@@ -1,5 +1,7 @@
+import '../../sites/shangan/web/src/topicDialog.css'
+import { YearSelect } from '../../sites/shangan/web/src/YearSelect'
 import { useLibraryRead } from './libraryCache'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   ChevronRight,
@@ -14,6 +16,7 @@ import {
   LoadingLabel,
   api,
   byYear,
+  yearMatcher,
   Choices,
   ErrorText,
   format,
@@ -143,10 +146,11 @@ export function PaperDialog({ p, ctx, close, mock }: { p: Paper; mock: boolean }
     </Modal>
   )
 }
-type TopicChoice = { name: string; count: number }
-type TopicSubset = TopicChoice & { total?: number; skills?: TopicChoice[] }
+type TopicChoice = { name: string; count: number; materials?: number }
+type TopicSubset = TopicChoice & { total?: number; totalMaterials?: number; skills?: TopicChoice[] }
 
-function TopicChoices({ rows, selected, set, label }: {
+function TopicChoices({ rows, selected, set, label, analysis }: {
+  analysis: boolean
   rows: TopicChoice[]
   selected: string
   set: (name: string) => void
@@ -154,10 +158,10 @@ function TopicChoices({ rows, selected, set, label }: {
 }) {
   return (
     <div className="choices topic-options" role="group" aria-label={label}>
-      {rows.map(({ name, count }) => (
+      {rows.map(({ name, count, materials: passages }) => (
         <button key={name} type="button" aria-pressed={selected === name} aria-label={name}
-          aria-description={format(count) + ' 道题'} onClick={() => set(name)}>
-          <span>{name}</span><small>{format(count)}</small>
+          aria-description={passages != null ? format(passages) + ' 篇材料' : format(count) + ' 道题'} onClick={() => set(name)}>
+          <span>{name}</span><small>{passages != null ? format(passages) + ' 篇' : format(count) + (analysis ? ' 题' : '')}</small>
         </button>
       ))}
     </div>
@@ -168,25 +172,45 @@ export function TopicDialog({ t, ctx, close }: { t: Topic } & Options) {
   const papers = ctx.papers.filter((p) => p.subject === '行测')
   const [region, setRegion] = useState('')
   const [year, setYear] = useState('')
-  const [count, setCount] = useState('10')
+  const scope = papers.filter((p) => !region || p.region === region)
+  const [count, setCount] = useState(10)
+  const [materialCount, setMaterialCount] = useState(1)
   const [group, setGroup] = useState('')
+  const analysis = t.topic === '资料分析'
+  const materials = analysis && !group
+  const amount = (n: number) => materials ? n + ' 篇' : n + ' 题'
   const [skill, setSkill] = useState('')
+  const [customMinutes, setMinutes] = useState<string>()
   const selectGroup = (name: string) => {
+    if (analysis && !!group !== !!name) setMinutes(undefined)
     setGroup(name)
     setSkill('')
   }
   const [mode, setMode] = useState('逐题练习')
   const [timing, setTiming] = useState<Timing>('daily')
-  const [minutes, setMinutes] = useState('10')
   const subsetPath = '/api/subsets?' + new URLSearchParams({ topic: t.topic, region, year })
-  const { value: subsets, error, retry } = useLibraryRead<TopicSubset[]>(subsetPath)
-  useEffect(() => { selectGroup('') }, [subsetPath])
+  const { value: result, error, retry } = useLibraryRead<TopicSubset[]>(subsetPath)
+  const scroll = useRef<HTMLDivElement>(null)
+  const [previous, setPrevious] = useState<TopicSubset[]>()
+  // Keep the last layout while loading, but never submit stale counts.
+  useLayoutEffect(() => { if (result) setPrevious(result) }, [result])
+  useLayoutEffect(() => {
+    selectGroup('')
+    scroll.current!.scrollTop = 0
+  }, [subsetPath])
+  const subsets = result ?? (error ? undefined : previous)
   const selected = subsets?.find((s) => s.name === group)
   const total = subsets?.[0]?.total ?? (subsets ?? []).reduce((n, s) => n + s.count, 0)
-  const available = skill ? selected?.skills?.find((s) => s.name === skill)?.count ?? 0
-    : group ? selected?.count ?? 0 : total
+  const totalMaterials = subsets?.[0]?.totalMaterials
+  const choice = skill ? selected?.skills?.find((s) => s.name === skill) : selected
+  const available = group ? choice?.count ?? 0 : total
+  const passages = totalMaterials ?? 0
+  const oldServer = analysis && !!total && (materials ? totalMaterials == null : choice?.materials != null)
+  const selectedCount = materials ? Math.min(materialCount, passages) : count
+  const minutes = customMinutes ?? String(materials ? selectedCount * 5 : count)
   const hasGroups = subsets?.some((row) => row.skills?.length)
   const timed = mode === '限时测试'
+  const disabled = !result || oldServer || !available || (materials && !passages)
   return (
     <Modal title={t.topic} close={close} cls="topic-dialog">
       <div className="filters">
@@ -200,40 +224,13 @@ export function TopicDialog({ t, ctx, close }: { t: Topic } & Options) {
             setYear('')
           }}
         />
-        <Select
-          label="年份"
-          value={year}
-          options={byYear(papers.filter((p) => !region || p.region === region))}
-          all="全部年份"
-          onChange={setYear}
-        />
+        <YearSelect papers={scope} value={year} onChange={setYear} />
       </div>
-      <h2>{hasGroups ? '选择题型' : '选择考点'}{hasGroups && <small>选中题型后可细分考点</small>}</h2>
-      {!!total && <TopicChoices label={hasGroups ? '选择题型' : '选择考点'}
-        rows={[{ name: '全部考点', count: total }, ...(subsets ?? []).filter((s) => s.name)]}
-        selected={group || '全部考点'} set={(s) => selectGroup(s === '全部考点' ? '' : s)} />}
-      {selected?.skills?.length ? (
-        <>
-          <h2>细分考点</h2>
-          <TopicChoices label="细分考点"
-            rows={[{ name: '本类全部', count: selected.count }, ...selected.skills]}
-            selected={skill || '本类全部'} set={(s) => setSkill(s === '本类全部' ? '' : s)} />
-        </>
-      ) : null}
-      <h2>练习题量</h2>
-      <Choices segmentLabel="练习题量"
-        values={['5', '10', '15', '20', '30'].map((n) => n + ' 题')}
-        value={count + ' 题'}
-        set={(s) => {
-          setCount(s.split(' ')[0])
-          setMinutes(s.split(' ')[0])
-        }}
-      />
-      <h2>答题模式</h2>
-      <Choices segmentLabel="答题模式" values={['逐题练习', '限时测试']} value={mode} set={setMode} />
       <form
+        className="topic-form"
         onSubmit={(e) => {
           e.preventDefault()
+          if (disabled || ctx.startMessage) return
           ctx.start({
             mode: 'topic',
             timing: timed ? timing : undefined,
@@ -241,32 +238,66 @@ export function TopicDialog({ t, ctx, close }: { t: Topic } & Options) {
             subtopic: skill || group,
             region,
             year,
-            count: +count,
+            ...(materials ? { materialCount: selectedCount } : { count }),
             minutes: timed ? +minutes : 0,
           })
         }}
       >
-        {timed && (
-          <label className="field">
-            答题时长（分钟）
-            <input
-              type="number"
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-              required
-              min={1}
-              max={300}
-            />
-          </label>
-        )}
-        {timed && <TimingPicker timing={timing} set={setTiming} />}
-        {!subsets ? !error && <StationeryState loading compact>正在读取题目范围…</StationeryState>
-          : available ? <p className="hint">共 {format(available)} 道题，随机抽取，题量不足时取全部。</p>
-          : <StationeryState compact>当前范围暂无题目，请调整筛选条件。</StationeryState>}
-        <ErrorText value={error} />{error && <button type="button" onClick={retry}>重试筛选</button>}
-        <StartButton message={ctx.startMessage} disabled={!available}>
-          {timed ? '开始测试' : '开始练习'}
-        </StartButton>
+        <div className="topic-scroll" ref={scroll} aria-busy={!result && !error}>
+          <fieldset disabled={!result} aria-label="练习设置">
+            <h2>{hasGroups ? '选择题型' : '选择考点'}{hasGroups && <small>选中题型后可细分考点</small>}</h2>
+            {!!total && <TopicChoices analysis={analysis} label={hasGroups ? '选择题型' : '选择考点'}
+              rows={[{ name: '全部考点', count: total, materials: totalMaterials }, ...(subsets ?? []).filter((s) => s.name)]}
+              selected={group || '全部考点'} set={(s) => selectGroup(s === '全部考点' ? '' : s)} />}
+            {selected?.skills?.length ? (
+              <>
+                <h2>细分考点</h2>
+                <TopicChoices analysis={analysis} label="细分考点"
+                  rows={[{ name: '本类全部', count: selected.count, materials: selected.materials }, ...selected.skills]}
+                  selected={skill || '本类全部'} set={(s) => setSkill(s === '本类全部' ? '' : s)} />
+              </>
+            ) : null}
+            {(!materials || passages > 0) && <>
+              <h2>{materials ? '练习篇数' : '练习题量'}{analysis && <small>{materials ? '同篇所有题按原卷顺序作答' : '保留完整材料，只练所选考点'}</small>}</h2>
+              <Choices segmentLabel={materials ? '练习篇数' : '练习题量'}
+                values={(materials ? [1, 2, 3, 4, 5, 6].slice(0, passages) : [5, 10, 15, 20, 30]).map(amount)}
+                value={amount(selectedCount)}
+                set={(s) => {
+                  if (materials) setMaterialCount(parseInt(s))
+                  else setCount(parseInt(s))
+                  setMinutes(undefined)
+                }}
+              />
+            </>}
+            <h2>答题模式</h2>
+            <Choices segmentLabel="答题模式" values={['逐题练习', '限时测试']} value={mode} set={setMode} />
+            {timed && (
+              <label className="field">
+                答题时长（分钟）
+                <input
+                  type="number"
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                  required
+                  min={1}
+                  max={300}
+                />
+              </label>
+            )}
+            {timed && <TimingPicker timing={timing} set={setTiming} />}
+          </fieldset>
+        </div>
+        <div className="topic-footer">
+          {!result ? !error && <StationeryState loading compact>正在读取题目范围…</StationeryState>
+            : oldServer ? <StationeryState compact>当前服务暂不支持该练习方式，请切换到本机练习或更新服务。</StationeryState>
+            : !available ? <StationeryState compact>当前范围暂无题目，请调整筛选条件。</StationeryState>
+            : materials ? <p className="hint">共 {format(passages)} 篇材料（{format(available)} 题），本次抽取 {selectedCount} 篇。</p>
+            : <p className="hint">共 {format(available)} 道题，随机抽取，题量不足时取全部。</p>}
+          <ErrorText value={error} />{error && <button type="button" onClick={retry}>重试筛选</button>}
+          <StartButton message={ctx.startMessage} disabled={disabled}>
+            {timed ? '开始测试' : '开始练习'}
+          </StartButton>
+        </div>
       </form>
     </Modal>
   )
@@ -313,12 +344,13 @@ export function Library({
   const [coverage, setCoverage] = useState(false)
   const [count, setCount] = useState('120')
   const [minutes, setMinutes] = useState('120')
-  const filtered = papers.filter(
+  const scope = papers.filter((p) =>
+    (!region || p.region === region) && (!subject || p.subject === subject) &&
+    (!mock || p.count === p.originalCount))
+  const inYear = yearMatcher(year, Math.max(0, ...scope.map(p => p.year)))
+  const filtered = scope.filter(
     (p) =>
-      (!region || p.region === region) &&
-      (!subject || p.subject === subject) &&
-      (!year || String(p.year) === year) &&
-      (!mock || p.count === p.originalCount) &&
+      inYear(p.year) &&
       (!q || [p.title, short(p.title), p.region + p.subject].some((s) => s.includes(q.trim()))),
   )
   useEffect(() => setLimit(16), [region, subject, year, q])
@@ -437,13 +469,7 @@ export function Library({
                   all="全国地区"
                   onChange={setRegion}
                 />
-                <Select
-                  label="年份"
-                  value={year}
-                  options={byYear(papers)}
-                  all="全部年份"
-                  onChange={setYear}
-                />
+                <YearSelect papers={papers} value={year} onChange={setYear} />
                 <label className="searchbox">
                   <Search size={17} />
                   <input

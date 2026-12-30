@@ -56,18 +56,21 @@ stub = """
     if ProcessInfo.processInfo.environment["HISTORY_VERSIONS"] == "1" {
       if path.hasPrefix("/api/ink-history?") {
         let q = Sample.solved[0]
-        let attempts = ["current","previous"].enumerated().map { i, key in
+        // Exercise compatibility with the old response that includes blank attempts.
+        let attempts = ["current","previous","earliest"].enumerated().map { i, key in
           InkAttempt(id: key, title: "Test", started: Double(100000 - 10000 * i), number: 1, wrong: true)
         }
-        let old = path.contains("attempt=previous")
-        return Exam(id: old ? "previous" : "current", title: "Test", mode: "inkHistory",
+        let item = attempts.first { path.contains("attempt=" + $0.id) }!
+        let answer = item.id == "current" ? "A" : (item.id == "previous" ? "B" : "C")
+        return Exam(id: item.id, title: "Test", mode: "inkHistory",
           started: 1, deadline: nil, ended: 2, serverNow: 3, pos: 0, questions: [q],
-          answers: [q.id: old ? "B" : "A"], marks: [:], correct: 0, reviewAttempts: attempts) as! T
+          answers: [q.id: answer], marks: [:], correct: 0, reviewAttempts: attempts) as! T
       }
       if path.hasPrefix("/api/ink?") {
         let stroke = Stroke(id:"old",tool:"pen",color:"#F50056",width:7,area:"page",
           points:[[0.2,0.2,0.8],[0.55,0.5,0.8]],aspect:1.0)
-        return InkSnapshot(revision:"test",strokes:path.contains("id=previous") ? [stroke] : []) as! T
+        let empty = path.contains("id=current") || ProcessInfo.processInfo.environment["HISTORY_EMPTY"] == "1"
+        return InkSnapshot(revision:"test",strokes:empty ? [] : [stroke]) as! T
       }
       throw CloudError(status:400,message:"Unexpected test request")
     }

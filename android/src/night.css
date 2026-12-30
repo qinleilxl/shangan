@@ -141,6 +141,14 @@
 [data-theme='dark'] #root .method-practice .options button:disabled {
   opacity: 1;
 }
+[data-theme='dark'] .pending .history-status {
+  color: #ffd38a;
+  background: #513a1d;
+}
+[data-theme='dark'] .submitted .history-status {
+  color: #89e1be;
+  background: #183f37;
+}
 [data-theme='dark'] .reader-page .logic-basics b,
 [data-theme='dark'] .reader-page .plain-terms dt,
 [data-theme='dark'] .time-status,

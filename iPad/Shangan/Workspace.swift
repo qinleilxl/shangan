@@ -15,20 +15,25 @@ struct InkHistoryReader: View {
   @State private var reload = UUID()
 
   private var attempts: [InkAttempt] { page?.reviewAttempts ?? [] }
-  private var current: InkAttempt? { attempts.first { $0.id == page?.id } }
+  private var current: InkAttempt? { page?.reviewAttempt }
   private func load() async {
     loading = true
     error = nil
-    let target = selected ?? request.attempt
+    let question = request.page.question.id
     do {
-      let result = try await app.historyPage(request.question, attempt: target)
+      let result: Exam
+      if let selected {
+        result = try await app.historyPage(question, attempt: selected)
+      } else {
+        result = request.page
+      }
       try Task.checkCancellation()
       guard app.inkReview?.id == request.id else { return }
-      let book = Notebook(site: app.site, id: result.id, question: request.question, readOnly: true)
+      let book = Notebook(site: app.site, id: result.id, question: question, readOnly: true)
       notes = book
       page = result
       loading = false
-      if request.attempt != nil && selected == nil { versions = true }
+      if request.fromWorkspace && selected == nil && attempts.count > 1 { versions = true }
     } catch {
       if !Task.isCancelled { self.error = error.localizedDescription; loading = false }
     }
@@ -45,36 +50,38 @@ struct InkHistoryReader: View {
           }
         }
         Spacer()
-        Button("历史笔迹（\(attempts.count)）") { versions = true }
-          .disabled(loading || attempts.isEmpty)
-          .accessibilityIdentifier("ink.versions")
-          .studyPopover(isPresented: $versions) {
-            ScrollView {
-              VStack(alignment: .leading, spacing: 0) {
-                Text("选择作答记录").font(.headline).padding(.bottom, 10)
-                ForEach(attempts) { item in
-                  Divider()
-                  Button {
-                    versions = false
-                    if item.id != page?.id || error != nil {
-                      selected = item.id
-                      reload = UUID()
-                    }
-                  } label: {
-                    HStack {
-                      VStack(alignment: .leading, spacing: 4) {
-                        Text(item.date).font(.body.monospacedDigit())
-                        Text(item.title.cleanTitle + " · 第 \(item.number) 题" + (item.wrong ? " · 答错" : ""))
-                          .font(.caption).foregroundStyle(Palette.soft).lineLimit(2)
+        if !attempts.isEmpty {
+          Button("历史笔迹（\(attempts.count)）") { versions = true }
+            .disabled(loading)
+            .accessibilityIdentifier("ink.versions")
+            .studyPopover(isPresented: $versions) {
+              ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                  Text("选择历史笔迹").font(.headline).padding(.bottom, 10)
+                  ForEach(attempts) { item in
+                    Divider()
+                    Button {
+                      versions = false
+                      if item.id != page?.id || error != nil {
+                        selected = item.id
+                        reload = UUID()
                       }
-                      Spacer()
-                      if page?.id == item.id { StudyIcon("ink-Check").foregroundStyle(Palette.accent) }
-                    }.padding(.vertical, 12).contentShape(Rectangle())
-                  }.buttonStyle(.plain).accessibilityIdentifier("ink.attempt." + item.id)
-                }
-              }.padding(18)
-            }.frame(width: 332, height: min(440, 74 + 78 * CGFloat(attempts.count)))
-          }
+                    } label: {
+                      HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                          Text(item.date).font(.body.monospacedDigit())
+                          Text(item.title.cleanTitle + " · 第 \(item.number) 题" + (item.wrong ? " · 答错" : ""))
+                            .font(.caption).foregroundStyle(Palette.soft).lineLimit(2)
+                        }
+                        Spacer()
+                        if page?.id == item.id { StudyIcon("ink-Check").foregroundStyle(Palette.accent) }
+                      }.padding(.vertical, 12).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("ink.attempt." + item.id)
+                  }
+                }.padding(18)
+              }.frame(width: 332, height: min(440, 74 + 78 * CGFloat(attempts.count)))
+            }
+        }
       }.padding(.horizontal, 14).frame(height: 60)
       Divider()
       if loading {
@@ -128,13 +135,27 @@ struct Workspace: View {
   @State private var status = false
   @State private var now = Date()
   @State private var loadedParts: Set<String> = []
+  @State private var loadedMaterial: String?
   private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
   var q: Question { exam.question }
   var left: Int? { exam.remaining(now: now, offset: app.offset) }
   var kind: String { q.essay ? "主观题" : (q.kind == "multi" ? "多选题" : "单选题") }
+  private var splitMaterial: String? {
+    guard pen.questionFormat != .original, let material = q.material, !material.isEmpty else { return nil }
+    // Some papers classify individual questions in the same passage differently.
+    guard q.topic == "资料分析" || exam.questions.contains(where: {
+      $0.topic == "资料分析" && $0.title == q.title && $0.material == material
+    }) else { return nil }
+    return material
+  }
   private var readyQuestion: String? {
     guard exam.usesClock, phase == .active, loadedParts.contains(q.id + "/stem") else { return nil }
-    if showMaterial, q.material?.isEmpty == false, !loadedParts.contains(q.id + "/material") { return nil }
+    if let splitMaterial {
+      // The same material stays mounted as the questions change.
+      if loadedMaterial != splitMaterial { return nil }
+    } else if showMaterial, q.material?.isEmpty == false, !loadedParts.contains(q.id + "/material") {
+      return nil
+    }
     if !q.essay && !q.options.indices.allSatisfy({ loadedParts.contains(q.id + "/\($0)") }) { return nil }
     return q.id
   }
@@ -168,9 +189,7 @@ struct Workspace: View {
         }
         Divider()
         GeometryReader { geo in
-          ScrollView {
-            sheet(geo.size, layout: QuestionLayout(size: screen.size, format: pen.questionFormat))
-          }.id(q.id)
+          pages(size: geo.size, screen: screen.size)
             .background(pen.paperColor.color)
             // Keep the entire writing surface, including history and rich text,
             // in the same appearance as its paper, independently of the toolbar.
@@ -258,7 +277,18 @@ struct Workspace: View {
     let compact = width < 980
     let slim = width < 710
     HStack(spacing: compact ? 2 : 8) {
-      IconAction(title: "保存并退出", symbol: "ink-ChevronLeft") { app.leave() }.disabled(app.busy)
+      if let title = app.methodBackTitle, width >= 500 {
+        Button { app.leave() } label: {
+          HStack(spacing: 3) {
+            StudyIcon("ink-ChevronLeft", size: 17)
+            Text(title).font(.system(size: 15, weight: .medium))
+          }.fixedSize().frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(Palette.accent).disabled(app.busy)
+      } else {
+        IconAction(title: app.methodBackTitle ?? "保存并退出", symbol: "ink-ChevronLeft") {
+          app.leave()
+        }.disabled(app.busy)
+      }
       if !slim {
         VStack(alignment: .leading, spacing: 3) {
           HStack(spacing: 8) {
@@ -409,6 +439,56 @@ struct Workspace: View {
       }
   }
 
+  @ViewBuilder private func pages(size: CGSize, screen: CGSize) -> some View {
+    if let material = splitMaterial {
+      let sideBySide = screen.width >= 920 && screen.width > screen.height
+      let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+      layout {
+        materialPage(material, screen: screen)
+          .frame(width: sideBySide ? (size.width * 0.52).rounded() : nil,
+                 height: sideBySide ? nil : (size.height * 0.45).rounded())
+        Rectangle().fill(Palette.fieldLine)
+          .frame(width: sideBySide ? 1 : nil, height: sideBySide ? nil : 1)
+          .accessibilityHidden(true)
+        GeometryReader { pane in
+          ScrollView {
+            sheet(pane.size, layout: QuestionLayout(size: pane.size, format: pen.questionFormat))
+          }.id(q.id).accessibilityIdentifier("exam.question")
+        }
+      }
+    } else {
+      ScrollView {
+        sheet(size, layout: QuestionLayout(size: screen, format: pen.questionFormat))
+      }.id(q.id)
+    }
+  }
+
+  private func materialPage(_ material: String, screen: CGSize) -> some View {
+    let outside: (Question) -> Bool = { $0.title != q.title || $0.material != material }
+    let start = (exam.questions[..<exam.pos].lastIndex(where: outside) ?? -1) + 1
+    let end = exam.questions[exam.pos...].firstIndex(where: outside) ?? exam.questions.count
+    return VStack(spacing: 0) {
+      HStack {
+        Text("阅读材料").font(.subheadline.bold()).foregroundStyle(Palette.accent)
+        Spacer()
+        if end - start > 1 {
+          Text("本篇第 \(exam.pos - start + 1) 题，共 \(end - start) 题")
+            .font(.footnote.monospacedDigit()).foregroundStyle(Palette.soft)
+        }
+      }.padding(.horizontal, 18).padding(.vertical, 8).background(Palette.accent.opacity(0.05))
+      ScrollView {
+        Reading(html: material, size: QuestionLayout(size: screen, format: pen.questionFormat).bodySize) {
+          if exam.usesClock { loadedMaterial = material }
+        }
+        .padding(.vertical, 10)
+        .writingSurface(choose: nil, navigation: nil, materialOnly: true)
+        .padding(.horizontal, 18)
+      }
+      .id(material)
+      .accessibilityIdentifier("exam.material")
+    }
+  }
+
   func sheet(_ size: CGSize, layout: QuestionLayout) -> some View {
     let wide = layout.columnWidth < size.width
     let margin: CGFloat = size.width > 720 ? 32 : 18
@@ -445,7 +525,7 @@ struct Workspace: View {
   }
   func questionContent(_ layout: QuestionLayout) -> some View {
     VStack(alignment: .leading, spacing: max(15, layout.bodySize - 2)) {
-      if let material = q.material, !material.isEmpty {
+      if splitMaterial == nil, let material = q.material, !material.isEmpty {
         DisclosureGroup("阅读材料", isExpanded: $showMaterial) {
           Reading(html: material, size: layout.bodySize) { loaded("material") }.padding(.vertical, 10).inkAnchor("material")
         }.font(.system(size: layout.stemSize)).padding(14).background(
@@ -627,7 +707,7 @@ struct BrushShelf: View {
   private var erasing: Bool { pen.enabled && pen.instrument == .eraser }
   private var swatches: [String] {
     // Keep the three tools, widths and undo controls on screen in Split View.
-    let reserved: CGFloat = pen.finger ? 524 : 480
+    let reserved: CGFloat = pen.finger ? 568 : 524
     let limit = max(1, Int((available - reserved) / 44))
     var visible = Array(pen.colors.prefix(limit))
     if !visible.contains(pen.color), !visible.isEmpty { visible[visible.count - 1] = pen.color }
@@ -674,12 +754,12 @@ struct BrushShelf: View {
         }
         Spacer(minLength: 4)
         separator
-        icon("撤销", "ink-Undo2") { notes.undo() }
+        historyButton("撤销", symbol: "arrow.uturn.backward", enabled: notes.canUndo) { notes.undo() }
           .accessibilityIdentifier("ink.undo").accessibilityHint("也可在答题纸上双指双击")
-          .disabled(!notes.canUndo).opacity(notes.canUndo ? 1 : 0.35)
-        icon("重做", "ink-Redo2") { notes.redo() }
+        historyButton("重做", symbol: "arrow.uturn.forward", enabled: notes.canRedo) { notes.redo() }
           .accessibilityIdentifier("ink.redo").accessibilityHint("也可在答题纸上三指双击")
-          .disabled(!notes.canRedo).opacity(notes.canRedo ? 1 : 0.35)
+        historyButton("清空本题笔迹", symbol: "trash", enabled: !notes.strokes.isEmpty) { notes.change([]) }
+          .accessibilityIdentifier("ink.clear").accessibilityHint("清空后可点撤销恢复，答案不变")
         icon("纸张与手势", "ink-NotebookPen", selected: paperMenu) { paperMenu.toggle() }
           .studyPopover(isPresented: $paperMenu, panel: ToolPalette.panel) {
             PaperOptions().environmentObject(pen).toolPanel()
@@ -698,6 +778,13 @@ struct BrushShelf: View {
 
   private var separator: some View {
     Rectangle().fill(Palette.line).frame(width: 1, height: 28).padding(.horizontal, 7)
+  }
+  private func historyButton(_ label: String, symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Image(systemName: symbol).font(.system(size: 19)).foregroundStyle(Palette.ink)
+        .frame(width: 44, height: 44).contentShape(Rectangle())
+    }
+    .accessibilityLabel(label).help(label).disabled(!enabled)
   }
   private func icon(
     _ label: String, _ symbol: String, selected: Bool = false,
@@ -941,6 +1028,8 @@ private struct PaperOptions: View {
         .font(.footnote).foregroundStyle(ToolPalette.muted)
       LabeledContent("双指双击", value: "撤销笔迹")
       LabeledContent("三指双击", value: "重做笔迹")
+      Text("手势被系统占用时，可点工具栏的撤销或重做。点垃圾桶可清空本题笔迹，也可撤销。")
+        .font(.footnote).foregroundStyle(ToolPalette.muted)
       Divider()
       Toggle("轻点两下笔身切换橡皮擦", isOn: $pen.doubleTap)
       Toggle("允许手指书写", isOn: Binding(

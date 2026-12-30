@@ -16,6 +16,7 @@ struct QuestionNavigation {
 struct WritingSurface: ViewModifier {
   let choose: ((String) -> Void)?
   let navigation: QuestionNavigation?
+  let materialOnly: Bool
   @EnvironmentObject private var notes: Notebook
   @EnvironmentObject private var pen: PenSettings
   #if os(iOS)
@@ -32,7 +33,7 @@ struct WritingSurface: ViewModifier {
           GeometryReader { p in
             NativeCanvas(
               planes: planes,
-              layout: PaperLayout(size: p.size, blocks: anchors.mapValues { p[$0] }),
+              layout: PaperLayout(size: p.size, blocks: anchors.mapValues { p[$0] }, materialOnly: materialOnly),
               notes: notes, pen: pen, enabled: !notes.readOnly && pen.enabled && notes.ready,
               finger: pen.finger, choose: choose, navigation: navigation
             ).allowsHitTesting(false).accessibilityHidden(true)
@@ -47,7 +48,7 @@ struct WritingSurface: ViewModifier {
   #if !os(iOS)
     private func sheet(_ anchors: [String: Anchor<CGRect>], below: Bool) -> some View {
       GeometryReader { p in
-        let layout = PaperLayout(size: p.size, blocks: anchors.mapValues { p[$0] })
+        let layout = PaperLayout(size: p.size, blocks: anchors.mapValues { p[$0] }, materialOnly: materialOnly)
         Canvas { context, _ in
           for line in notes.strokes {
             let brush = Brush(line)
@@ -653,7 +654,8 @@ extension CAShapeLayer {
       host.addGestureRecognizer(swipe)
       host.addGestureRecognizer(undoTap)
       host.addGestureRecognizer(redoTap)
-      host.addInteraction(pencil)
+      // A Pencil barrel tap is global to the tool palette, even with two panes.
+      if !page.layout.materialOnly { host.addInteraction(pencil) }
       observeInk()
     }
     func disconnect() {
@@ -706,7 +708,12 @@ extension CAShapeLayer {
 
     func gestureRecognizer(_ recognizer: UIGestureRecognizer,
       shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-      recognizer === swipe && other === (swipe.view as? UIScrollView)?.panGestureRecognizer
+      // A text or web view may install its own multi-finger editing taps.
+      // Let the sheet's history shortcuts finish without also choosing a row.
+      if recognizer === undoTap || recognizer === redoTap {
+        return other is UITapGestureRecognizer && other !== optionTap && other !== undoTap && other !== redoTap
+      }
+      return recognizer === swipe && other === (swipe.view as? UIScrollView)?.panGestureRecognizer
     }
 
     @objc private func changeQuestion() {
@@ -739,6 +746,7 @@ extension CAShapeLayer {
 
     func update(_ value: NativeCanvas) {
       let replacing = page.notes !== value.notes || page.planes !== value.planes
+      if replacing, let writingTouch { finish(writingTouch, cancelled: true) }
       page = value
       if value.planes.upper.superlayer !== layer { layer.addSublayer(value.planes.upper) }
       connect()

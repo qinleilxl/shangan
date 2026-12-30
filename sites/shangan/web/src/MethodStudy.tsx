@@ -8,7 +8,9 @@ export function methodHash(lesson?: string, run?: string, section = 'all') {
   if (section === 'essentials' || section === 'figures') params.set('collection', section)
   if (lesson) params.set('lesson', lesson)
   if (run) params.set('run', run)
-  return params.size ? '#methods?' + params : '#methods'
+  // Older Android WebViews support URLSearchParams but lack its size getter.
+  const query = params.toString()
+  return query ? '#methods?' + query : '#methods'
 }
 
 export function methodNavigate(hash: string, replace = false) {

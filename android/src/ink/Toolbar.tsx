@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Modal } from '../../../sites/shangan/web/src/shared'
-import { Undo2, Redo2 } from '../../../sites/shangan/web/src/Icons'
+import { Undo2, Redo2, Trash2 } from '../../../sites/shangan/web/src/Icons'
 import { Icon, setPaper, connected } from '../bridge'
 import { AppearancePicker } from '../Appearance'
 import { brush, paperColors, questionFormats, type Prefs, type Point, type Nib, type Rubber } from './model'
@@ -152,7 +152,7 @@ export function Toolbar({ book, p, update, menu, setMenu }: Props) {
     erase = p.enabled && p.tool === 'eraser'
   const size = p.diameters[p.diameterSlot]
   const colors = mark ? markerColors : penColors
-  const visible = colors.slice(0, Math.max(1, Math.floor((space - (p.finger ? 524 : 480)) / 44)))
+  const visible = colors.slice(0, Math.max(1, Math.floor((space - (p.finger ? 568 : 524)) / 44)))
   if (!visible.includes(b.color)) visible[visible.length - 1] = b.color
   const patch = (part: Partial<typeof s>) => update({ style: { ...p.style, [nib]: { ...s, ...part } } })
   const choose = (tool: Prefs['tool']) => {
@@ -279,6 +279,14 @@ export function Toolbar({ book, p, update, menu, setMenu }: Props) {
         >
           <Redo2 size={21} />
         </button>
+        <button
+          aria-label="清空本题笔迹"
+          title="清空本题笔迹，可撤销"
+          disabled={!book.ready || !book.strokes.length || !!book.conflict}
+          onClick={() => book.change([])}
+        >
+          <Trash2 size={20} />
+        </button>
         <button aria-label="纸张与手势" onClick={() => setMenu('paper')}>
           <Icon name="NotebookPen" />
         </button>
@@ -332,6 +340,10 @@ export function Toolbar({ book, p, update, menu, setMenu }: Props) {
           <div className="toggle">
             三指双击<small>重做笔迹</small>
           </div>
+          <p>
+            三指手势被系统占用时，可用双指同时按住纸面 0.6
+            秒后松开，或点工具栏的重做按钮。垃圾桶可清空本题笔迹，点撤销可恢复。
+          </p>
           <Switch label="按住笔侧键擦除" value={p.sideButton} on={(sideButton) => update({ sideButton })} />
           <Switch label="允许手指书写" value={p.finger} on={(finger) => update({ finger, enabled: true })} />
           <p>

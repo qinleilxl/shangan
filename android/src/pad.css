@@ -542,7 +542,13 @@ dialog .regions {
 .paper-menus .dropdown:nth-child(2) {
   width: 113px;
 }
-.paper-menus .dropdown select {
+@media (min-width: 1050px) {
+  .paper-menus .dropdown.year-select {
+    width: 205px;
+  }
+}
+.paper-menus .dropdown select,
+.paper-menus .dropdown .year-trigger {
   min-width: 0;
   padding: 6px 35px 6px 10px;
   min-height: 42px;
@@ -615,10 +621,13 @@ dialog .regions {
   grid-template-columns: repeat(3, auto);
   gap: 8px;
 }
-.paper-menus select {
+.paper-menus select,
+.paper-menus .year-trigger {
   width: 100%;
   font-size: 15px;
   font-weight: 600;
+}
+.paper-menus select {
   max-width: 124px;
 }
 .paper-menus .dropdown {
@@ -744,7 +753,7 @@ dialog .regions {
   }
 }
 
-/* iPad Workspace uses a 58 pt navigation row, 50 pt pen row, then a single scrollable sheet. */
+/* The navigation and pen rows stay fixed above the independently scrolling sheets. */
 .workspace {
   height: 100vh;
   height: 100dvh;
@@ -811,6 +820,15 @@ dialog .regions {
 .pad-progress svg {
   position: relative;
   flex: none;
+}
+.runbar > button.method-back:first-child {
+  display: inline-flex;
+  color: var(--blue);
+  white-space: nowrap;
+  font-size: 14px;
+}
+.runbar > button.method-back:first-child:before {
+  content: none;
 }
 .status-tools button[aria-pressed='true']:before {
   background: var(--wash);
@@ -979,9 +997,61 @@ dialog .regions {
   gap: 10px;
   justify-content: center;
 }
+.sheet-panes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sheet-panes.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 45fr) minmax(0, 55fr);
+  background: var(--line);
+  gap: 2px;
+}
+@media (min-width: 920px) and (orientation: landscape) {
+  .sheet-panes.split {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+.sheet-panes.split .question {
+  padding: 18px 22px;
+}
+.scroll-sheet .reading-progress {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 8px 18px;
+  font-size: 16px;
+  color: var(--blue);
+  background-color: inherit;
+  border-bottom: 1px solid var(--line);
+}
+.reading-progress small {
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.sheet[data-area='material'] {
+  margin: 0 18px;
+  padding: 10px 0;
+}
+.sheet[data-area='material'] .rich {
+  position: relative;
+  z-index: 1;
+}
+.sheet[data-area='material'] .rich img[alt='试题配图'] {
+  max-height: none;
+}
 .scroll-sheet {
   overflow: auto;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   background: white;
   color-scheme: light;
@@ -1409,6 +1479,9 @@ dialog .regions {
   }
 }
 @media (max-width: 420px) {
+  .runbar .method-back span {
+    display: none;
+  }
   #root .runbar .primary,
   #root .runbar .outline {
     padding: 0 9px;

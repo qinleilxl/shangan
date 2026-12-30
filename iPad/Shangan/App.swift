@@ -57,6 +57,13 @@ import UniformTypeIdentifiers
       if welcome {
         BankWelcome(site: site, offline: unavailable)
       } else if !login {
+        // Preserve the lesson's filters and exact scroll position while solving.
+        if let home = app.home, app.exam == nil || app.exam?.isMethodPractice == true {
+          LibraryShell(home: home, site: site)
+            .opacity(app.exam == nil ? 1 : 0)
+            .allowsHitTesting(app.exam == nil)
+            .accessibilityHidden(app.exam != nil)
+        }
         if let exam = app.exam {
           if app.reporting {
             Report(exam: exam).studyActivity(app.activity)
@@ -66,9 +73,7 @@ import UniformTypeIdentifiers
               .id(exam.id)
               .studyActivity(app.activity)
           }
-        } else if let home = app.home {
-          LibraryShell(home: home, site: site)
-        } else {
+        } else if app.home == nil {
           VStack(spacing: 14) {
             if app.busy {
               StationeryState("正在读取学习记录…", loading: true)
@@ -237,13 +242,16 @@ struct LibraryShell: View {
             Text("未登录，记录仅保存在本机").font(.footnote).foregroundStyle(Palette.soft)
           }
         }
-      }.disabled(app.busy).scrollContentBackground(.hidden).background(Palette.ground.ignoresSafeArea())
+      }.disabled(app.busy || app.exam != nil)
+        .accessibilityHidden(app.exam != nil)
+        .scrollContentBackground(.hidden).background(Palette.ground.ignoresSafeArea())
         .navigationTitle("上岸手记").navigationSplitViewColumnWidth(min: 202, ideal: 222, max: 255)
     } detail: {
       Library(home: home, route: app.route ?? .home).id(app.route)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.ground.ignoresSafeArea())
         .studyActivity(app.activity)
+        .accessibilityHidden(app.exam != nil)
         .toolbar {
           if #available(iOS 26, macOS 26, *) {
             libraryTools.sharedBackgroundVisibility(.hidden)
@@ -509,7 +517,9 @@ struct Report: View {
           }
         }
         HStack {
-          Button("返回首页") { app.leave(to: .home) }.buttonStyle(Action(primary: false))
+          Button(app.methodBackTitle ?? "返回首页") {
+            app.leave(to: exam.isMethodPractice ? nil : .home)
+          }.buttonStyle(Action(primary: false))
           Spacer()
           Button("查看解析与笔迹") { app.move(0) }.buttonStyle(Action())
         }

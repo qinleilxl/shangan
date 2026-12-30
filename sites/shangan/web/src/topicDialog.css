@@ -1,0 +1,81 @@
+/* Size the open dialog from the viewport, independent of the result count.
+   Keep the filters outside the scroller so the year picker stays anchored. */
+dialog.topic-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(740px, 90vh);
+  height: min(740px, 90dvh);
+  overflow: hidden;
+}
+.topic-dialog > .modal-head,
+.topic-dialog > .filters,
+.topic-dialog .topic-footer {
+  flex: none;
+}
+.topic-dialog > .filters {
+  flex-wrap: nowrap;
+}
+.topic-dialog > .topic-form,
+.topic-dialog .topic-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.topic-dialog > .topic-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  /* A submission error from Modal appears above the form. */
+  order: 1;
+}
+.topic-dialog .topic-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.topic-scroll > fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 4px 0 16px;
+}
+.topic-dialog .topic-scroll h2:first-child {
+  margin-top: 0;
+}
+.topic-dialog .topic-footer {
+  border-top: 1px solid var(--line);
+}
+.topic-dialog .topic-footer > .hint,
+.topic-dialog .topic-footer > .compact-state {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 0;
+  line-height: 1.5;
+}
+.topic-dialog .topic-footer > .compact-state {
+  flex-wrap: nowrap;
+  text-align: left;
+}
+@media (max-height: 540px) {
+  dialog.topic-dialog[open] {
+    padding-block: 10px 14px;
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+    max-height: none;
+  }
+  .topic-dialog .modal-head {
+    margin-bottom: 6px;
+  }
+  .topic-dialog > .topic-form {
+    margin-top: 6px;
+  }
+  .topic-dialog .topic-footer > .hint,
+  .topic-dialog .topic-footer > .compact-state {
+    min-height: 34px;
+    padding: 4px 0;
+  }
+}

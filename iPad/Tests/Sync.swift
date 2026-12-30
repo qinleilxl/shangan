@@ -75,6 +75,11 @@ import Foundation
     if let value { exam.answers[key] = value }
     if let mark = body["mark"] as? Bool { exam.marks[key] = mark }
     if lock { exam.questions[i] = Sample.solved[i] }
+    if lock && exam.isMethodPractice && exam.questions.allSatisfy({ $0.answer != nil }) {
+      var finished = Sample.finished(exam)
+      finished.method = exam.method
+      exam = finished
+    }
     if loseAcknowledgement {
       loseAcknowledgement = false
       throw URLError(.timedOut)
@@ -102,6 +107,47 @@ import Foundation
     }
     let first = Sample.solved[0].id
     let second = Sample.solved[1].id
+    do {
+      let api = FakeStudyServer()
+      let original = api.exam
+      api.exam = Exam(
+        id: "method-test", title: "练习", mode: "method", started: original.started, deadline: nil,
+        ended: nil, serverNow: original.serverNow, pos: 1, questions: original.questions,
+        answers: [:], marks: [:], correct: nil, method: "example")
+      let study = Study(site: Site(), api: api, directory: root)
+      study.resume(api.exam.id)
+      try await until { !study.busy }
+      precondition(study.methodBackTitle == "返回解题方法" && study.route == .methods)
+      precondition(study.methodToOpen == "example" && study.exam?.question.id == second)
+      study.choose("A")
+      try await until { !study.syncing }
+      precondition(api.exam.question.answer == nil && api.exam.answers[second] == "A")
+      study.choose("C")
+      study.confirm()
+      try await until { !study.syncing }
+      precondition(study.exam?.question.answer == "C" && !api.exam.finished)
+      study.leave()
+      try await until { !study.busy }
+      study.route = .history
+      study.resume(api.exam.id)
+      try await until { !study.busy }
+      precondition(study.methodBackTitle == "返回学习记录" && study.methodToOpen == nil)
+      study.move(0)
+      study.choose("C")
+      try await until { !study.syncing }
+      api.paused = true
+      study.confirm()
+      try await until { api.gate != nil }
+      study.move(1)
+      api.release()
+      try await until { !study.syncing }
+      precondition(study.exam?.finished == true && !study.reporting && study.exam?.pos == 1)
+      precondition(study.exam?.correct == 2 && api.submissions == 0 && study.syncIssue == nil)
+      study.leave()
+      try await until { !study.busy }
+      precondition(study.exam == nil && study.route == .history && study.error == nil)
+      print("Method confirmation, automatic grading, latest page and return destinations verified")
+    }
     func timed(_ timing: Timing) -> FakeStudyServer {
       let api = FakeStudyServer()
       api.exam.timing = timing

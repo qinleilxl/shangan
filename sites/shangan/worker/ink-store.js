@@ -71,6 +71,12 @@ export async function inkRequest(request, bucket, record, params) {
     return row ? { revision: row.etag, strokes: (await row.json()).strokes } : { revision: '', strokes: [] }
   }
   const serialized = validateInk(input)
+  // An undo before the first save needs no object. An explicit clear of
+  // an existing drawing must still advance its revision for other devices.
+  if (!revision && !strokes.length) {
+    requireInkWrite(!(await bucket.head(key)))
+    return { revision: '', strokes }
+  }
   // Include a nonce so undo, clear and identical successive payloads get new ETags.
   const content = '{"nonce":"' + crypto.randomUUID() + '","strokes":' + serialized + '}'
   const stored = await bucket.put(key, content, {

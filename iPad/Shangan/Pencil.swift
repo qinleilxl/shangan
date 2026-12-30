@@ -333,8 +333,12 @@ extension Color {
 struct PaperLayout: Equatable {
   let size: CGSize
   let blocks: [String: CGRect]
+  var materialOnly = false
   var bounds: CGRect { CGRect(origin: .zero, size: size) }
   func rect(for line: Stroke) -> CGRect? {
+    // Both panes edit one notebook. Page-wide strokes belong to the question,
+    // while the material keeps its existing normalized coordinate system.
+    if materialOnly { return line.area == "material" ? bounds : nil }
     if line.area == "page" {
       return CGRect(
         x: 0, y: 0, width: size.width,
@@ -350,6 +354,7 @@ struct PaperLayout: Equatable {
     return String(key.dropFirst("option-".count))
   }
   func anchor(for locations: [CGPoint]) -> (String, CGRect) {
+    if materialOnly { return ("material", bounds) }
     guard let a = locations.first else { return ("page", bounds) }
     var box = CGRect(origin: a, size: .zero)
     for p in locations { box = box.union(CGRect(origin: p, size: .zero)) }
@@ -679,8 +684,8 @@ extension View {
       anchors[name] = bounds
     }
   }
-  func writingSurface(choose: ((String) -> Void)?, navigation: QuestionNavigation?) -> some View {
-    modifier(WritingSurface(choose: choose, navigation: navigation))
+  func writingSurface(choose: ((String) -> Void)?, navigation: QuestionNavigation?, materialOnly: Bool = false) -> some View {
+    modifier(WritingSurface(choose: choose, navigation: navigation, materialOnly: materialOnly))
   }
 }
 // Recognition runs once on a hold. Equal arc-length spacing keeps a slow corner

@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { openBank, openStudy } from '../lib/study.mjs'
 import { unpackCatalogue } from '../sites/shangan/worker/bank.js'
-import { practiceQuestion, topicPool, topicQuestionKey, topicSubsets, topics } from '../sites/shangan/worker/topic-pool.mjs'
+import { drawTopic, practiceQuestion, topicPool, topicQuestionKey, topicSubsets, topics } from '../sites/shangan/worker/topic-pool.mjs'
+import { matchesYear, toggleYear } from '../sites/shangan/worker/years.mjs'
 
 const sql = existsSync('data/bank.db') ? openBank('data/bank.db') : null
 const check = (name, fn) => test(name, { skip: !sql && '需要先导入本地题库' }, () => fn(sql))
@@ -14,12 +15,17 @@ check('六模块的细分考点覆盖原题，重复题跨卷归类一致，筛�
   const catalogue = 'data/site-seed/bank/index.gz'
   const pack = existsSync(catalogue) && unpackCatalogue(JSON.parse(gunzipSync(readFileSync(catalogue))))
   for (const topic of topics) {
+    if (pack) {
+      for (const scope of [{ topic }, { topic, region: '重庆' }, { topic, year: 2026 },
+        { topic, region: '重庆', year: '2026,2024' }, { topic, region: '浙江', year: 2017 }, { topic, region: '重庆', year: '近三年' }])
+        assert.deepEqual(topicSubsets(pack, scope), topicSubsets(bank, scope))
+    }
     const all = topicPool(bank, { topic })
     const expected = new Set(all.map(topicQuestionKey))
     const groups = topicSubsets(bank, { topic })
     const seen = new Set()
     const names = new Set()
-    assert.equal(groups[0].total, expected.size)
+    if (topic !== '资料分析') assert.equal(groups[0].total, expected.size)
     for (const group of groups) {
       const children = group.skills || [group]
       assert.equal(group.count, children.reduce((n, s) => n + s.count, 0))
@@ -40,11 +46,107 @@ check('六模块的细分考点覆盖原题，重复题跨卷归类一致，筛�
     }
     assert.deepEqual(seen, expected)
     assert(names.size >= 10, topic)
-    if (pack) {
-      for (const scope of [{ topic }, { topic, region: '重庆' }, { topic, year: 2026 }, { topic, region: '浙江', year: 2017 }])
-        assert.deepEqual(topicSubsets(pack, scope), topicSubsets(bank, scope))
-    }
   }
+})
+
+test('整篇包含所有原题，不受题数、题号间隔、分类或试卷副本影响', () => {
+  const topic = '资料分析'
+  const make = (paper, materialId, num, subtopic = '综合', label = topic) =>
+    ({ paper, materialId, num, subtopic, topic: label, id: paper + '-' + num })
+  const index = [
+    make('a', 'text', 7), make('b', 'text', 11), make('a', 'text', 1, '增长'),
+    make('a', 'text', 2, '其他', '数量关系'), make('a', 'short', 9), make('a', '', 10),
+  ]
+  const source = { index, isTest: () => true, paperOf: () => ({}) }
+  const rows = topicSubsets(source, { topic })
+  assert.equal(rows[0].total, 4)
+  assert.equal(rows[0].totalMaterials, 2)
+  assert.equal(rows.find(row => row.name === '增长').count, 1)
+  const draw = (filters) => drawTopic(source, { topic, ...filters }, 5, items => items).map(q => q.id)
+  assert.deepEqual(draw({ subtopic: '增长' }), ['a-1'])
+  assert.deepEqual(draw({ materialCount: 1 }), ['a-1', 'a-2', 'a-7'])
+  assert.deepEqual(draw({ materialCount: 6 }), ['a-1', 'a-2', 'a-7', 'a-9'])
+})
+
+check('资料分析综合练习保留整篇，题型与考点只抽命中题，续答与题数一致', (bank) => {
+  const study = openStudy(bank, ':memory:')
+  const topic = '资料分析'
+  try {
+    const scope = { mode: 'topic', topic, materialCount: 30 }
+    for (const [region, year, sizes] of [['广西', 2026, [6, 6, 6]], ['海南', 2026, [4, 5, 5]], ['上海', 2025, [5, 5]]]) {
+      const filters = { ...scope, region, year }
+      const [row] = study.subsets(filters)
+      const run = study.start(filters)
+      assert.equal(row.totalMaterials, sizes.length)
+      assert.equal(row.total, run.questions.length)
+      assert.deepEqual(study.session(run.id).ids, run.ids)
+      const groups = Object.values(Object.groupBy(run.questions, q => q.materialId))
+      assert.deepEqual(groups.map(g => g.length).sort(), sizes)
+      assert.deepEqual(groups.flat().map(q => q.id), run.ids)
+      for (const group of groups) {
+        const first = group[0]
+        const original = bank.index.filter(q => q.paper === first.paper && q.materialId === first.materialId)
+        assert.deepEqual(group.map(q => q.id), original.map(q => q.id))
+        assert(group.every(q => q.material && q.material === first.material && !q.answer && !q.analysis))
+      }
+    }
+    const filters = { mode: 'topic', topic, count: 100, region: '重庆', year: '近三年' }
+    const rows = study.subsets(filters)
+    const latest = Math.max(...bank.papers.filter(p => p.region === '重庆' && p.subject === '行测').map(p => p.year))
+    for (const row of rows) {
+      for (const option of [row, ...row.skills || []]) {
+        const run = study.start({ ...filters, subtopic: option.name })
+        assert.equal(run.questions.length, option.count)
+        const groups = Object.values(Object.groupBy(run.questions, q => q.materialId))
+        assert(!('materials' in option))
+        assert.deepEqual(groups.flat().map(q => q.id), run.ids)
+        for (const group of groups) {
+          assert(group.every(q => q.material && (q.subtopic === option.name || q.skill === option.name)))
+          assert(group.every((q, i) => !i || q.num > group[i - 1].num))
+          assert(group.every(q => bank.paperOf(q).year >= latest - 2 && bank.paperOf(q).year <= latest))
+        }
+      }
+    }
+    const selected = { ...filters, year: '2026,2024', count: 5 }
+    const [summary] = study.subsets(selected)
+    assert.deepEqual([summary.totalMaterials, summary.total], [10, 50])
+    const targeted = study.start({ ...selected, subtopic: '增长量计算' })
+    assert.equal(targeted.questions.length, 3)
+    assert.deepEqual(targeted.questions.map(q => bank.paperOf(q).year).sort(), [2024, 2026, 2026])
+    assert(targeted.questions.every(q => q.skill === '增长量计算' && q.material))
+    assert.deepEqual(study.session(targeted.id).ids, targeted.ids)
+    const capped = study.start({ ...selected, subtopic: '增长' })
+    assert.equal(capped.questions.length, 5)
+    assert(capped.questions.every(q => q.subtopic === '增长' && q.material))
+    assert.throws(() => study.start({ ...scope, materialCount: 0 }), /篇材料/)
+    const legacy = study.start({ mode: 'topic', topic, region: '广西', year: 2026, count: 5 })
+    assert.equal(legacy.questions.length, 6)
+  } finally {
+    study.close()
+  }
+})
+
+test('近年按地区和行测最新年计算，不因缺卷补入更早年份', () => {
+  const papers = [2027, 2024, 2022, 2020, 2019, 2028].map((year, i) =>
+    ({ year, subject: i === 5 ? '申论' : '行测', region: i ? '重庆' : '浙江' }))
+  const source = { papers, index: papers, paperOf: p => p, isTest: p => p.subject === '行测' }
+  const years = year => topicPool(source, { region: '重庆', year }).map(p => p.year)
+  assert.deepEqual(years('近三年'), [2024, 2022])
+  assert.deepEqual(years('近五年'), [2024, 2022, 2020])
+  assert.deepEqual(years('2019'), [2019])
+  assert.deepEqual(years('2024,2020'), [2024, 2020])
+  assert.deepEqual(years(''), [2024, 2022, 2020, 2019])
+  assert.equal(matchesYear(2025, '近三年', 2024), false)
+})
+
+test('具体年份可多选，快捷范围互斥，取消最后一个年份回到全部', () => {
+  const multi = toggleYear(toggleYear('近三年', '2024'), '2026')
+  assert.equal(multi, '2026,2024')
+  assert.equal(toggleYear(multi, '近五年'), '近五年')
+  assert.equal(toggleYear('近五年', '近三年'), '近三年')
+  assert.equal(toggleYear(multi, ''), '')
+  assert.equal(toggleYear(multi, '2026'), '2024')
+  assert.equal(toggleYear('2024', '2024'), '')
 })
 
 check('原题、标签、抽题、判分和续答一致，选择题型仍可练习所有子类', (bank) => {

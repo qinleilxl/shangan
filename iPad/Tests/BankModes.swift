@@ -181,6 +181,18 @@ private struct BankCheck {
       return run
     }
     let first = try await wrongAttempt()
+    let noInk = try await study.historyPage(q, attempt: nil)
+    try check(noInk.id == first.id && noInk.reviewAttempt?.id == first.id &&
+              noInk.reviewAttempts?.isEmpty == true && noInk.question.answer != nil,
+              "Wrong answer remains readable without an ink version")
+    let empty: InkSnapshot = try await site.request("/api/ink", body: [
+      "id": first.id, "question": q, "revision": "", "strokes": []
+    ])
+    try check(empty == InkSnapshot(), "Unwritten sheet created a revision")
+    do {
+      _ = try await study.historyPage(q, attempt: first.id, allowFallback: true)
+      try check(false, "Opened a blank drawing")
+    } catch let issue as CloudError where issue.status == 400 && issue.message.contains("还没有保存的笔迹") {}
     let firstBook = study.notebook(first)
     await firstBook.open()
     firstBook.change(ink.strokes)
@@ -190,13 +202,22 @@ private struct BankCheck {
     await nextBook.open()
     try check(nextBook.strokes.isEmpty && first.id != retry.id, "Hidden ink on new attempt")
     let older = try await study.historyPage(q, attempt: nil)
-    try check(older.id == first.id && older.question.answer != nil, "Fallback to earlier ink")
+    try check(older.id == first.id && older.question.answer != nil && older.reviewAttempts?.count == 1,
+              "Fallback to earlier ink")
+    let fromRetry = try await study.historyPage(q, attempt: retry.id, allowFallback: true)
+    try check(fromRetry.id == first.id && fromRetry.reviewAttempts?.count == 1, "Blank retry excluded")
     var different = ink.strokes[0]
     different.id = "second"
     nextBook.change([different])
     await nextBook.save()
     let latest = try await study.historyPage(q, attempt: nil)
     try check(latest.id == retry.id && latest.reviewAttempts?.count == 2, "Latest wrong attempt")
+    nextBook.change([])
+    await nextBook.save()
+    let cleared = try await study.historyPage(q, attempt: retry.id, allowFallback: true)
+    try check(cleared.id == first.id && cleared.reviewAttempts?.count == 1, "Erased retry excluded")
+    nextBook.undo()
+    await nextBook.save()
     let preview = try await study.historyPage(q, attempt: first.id)
     let reader = Notebook(site: site, id: preview.id, question: q, readOnly: true)
     await reader.open()

@@ -190,6 +190,26 @@ if (process.argv.includes('--serve')) {
     assert.deepEqual(run.questions.map((q) => q.num), Array.from({ length: p.count }, (_, i) => i + 1))
   }
   console.log('Topic catalogue and draws use unique questions, both original Zhejiang papers keep their questions')
+  const materialScope = { topic: '资料分析', region: '广西', year: '2026' }
+  const [summary] = await api('/api/subsets?' + new URLSearchParams(materialScope))
+  assert.deepEqual([summary.totalMaterials, summary.total], [3, 18])
+  const materials = await api('/api/start', { mode: 'topic', ...materialScope, materialCount: 2 })
+  assert.equal(materials.questions.length, 12)
+  for (const start of [0, 6]) {
+    const first = materials.questions[start]
+    assert(materials.questions.slice(start, start + 6).every((q, i) =>
+      q.paper === first.paper && q.material === first.material && q.num === first.num + i))
+  }
+  const multiScope = { topic: '资料分析', region: '重庆', year: '2026,2024' }
+  const multi = await api('/api/subsets?' + new URLSearchParams(multiScope))
+  assert.deepEqual([multi[0].totalMaterials, multi[0].total], [10, 50])
+  assert.equal(multi.find(g => g.name === '增长').skills.find(s => s.name === '增长量计算').count, 3)
+  const targeted = await api('/api/start', { mode: 'topic', ...multiScope, subtopic: '增长量计算', count: 5 })
+  assert.equal(targeted.questions.length, 3)
+  assert(targeted.questions.every(q => q.material && q.skill === '增长量计算'))
+  const recentScope = { topic: '资料分析', region: '重庆', year: '近五年' }
+  const recent = await api('/api/subsets?' + new URLSearchParams(recentScope))
+  assert.equal(recent[0].totalMaterials, 28)
   const { id, ids, questions, deadline } = await api('/api/start', {
     mode: 'paper',
     paper: '7525984',

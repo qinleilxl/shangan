@@ -155,6 +155,75 @@ function SidebarIcon() {
     </svg>
   )
 }
+
+// The lesson stays mounted behind the full-screen workspace so returning restores
+// the same example, scroll position and catalogue filters.
+function MethodWorkspace({
+  id,
+  lesson,
+  user,
+  collection,
+}: {
+  id: string
+  lesson: string
+  user: User
+  collection: string
+}) {
+  const [session, setSession] = useState<Session>()
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const parent = history.state?.methodParent?.split('?')[0]
+  const fromHistory = parent === '#history'
+  const backLabel = fromHistory ? '返回学习记录' : '返回解题方法'
+  const leave = () => {
+    const target = methodHash(lesson, undefined, collection)
+    if (fromHistory || parent === '#methods') methodBack(fromHistory ? '#history' : target)
+    else methodNavigate(target, true)
+  }
+  useBack(() => {
+    if (session) return false // Workspace saves answers and ink before navigating.
+    leave()
+    return true
+  })
+  useEffect(() => {
+    let current = true
+    setError('')
+    api<Session>('/api/session?id=' + encodeURIComponent(id))
+      .then((next) => {
+        if (next.mode !== 'method' || next.method !== lesson || next.minutes)
+          throw Error('这条记录不属于当前方法的逐题练习。')
+        if (current) setSession(next)
+      })
+      .catch((e) => {
+        if (current) setError(e.message)
+      })
+    return () => {
+      current = false
+    }
+  }, [id, lesson, attempt])
+  if (session) return <Workspace initial={session} user={user} leave={leave} backLabel={backLabel} />
+  return (
+    <main className="connect">
+      <header>
+        <button className="outline" onClick={leave}>
+          <Icon name="ChevronLeft" size={18} />
+          {backLabel}
+        </button>
+      </header>
+      {error ? (
+        <div>
+          <ErrorText value={error} />
+          <button className="primary" onClick={() => setAttempt(attempt + 1)}>
+            重新加载
+          </button>
+        </div>
+      ) : (
+        <StationeryState loading>正在载入真题…</StationeryState>
+      )}
+    </main>
+  )
+}
+
 function App() {
   const [welcome, setWelcome] = useState(false)
   const [user, setUser] = useState<User | null>(null)
@@ -176,6 +245,8 @@ function App() {
   const [path, raw] = route.split('?'),
     params = new URLSearchParams(raw)
   const view = Object.hasOwn(nav, path) ? (path as View) : 'home'
+  const lesson = view === 'methods' ? params.get('lesson') : null
+  const methodRun = lesson && params.get('run')
   const ready = !!(welcome || home || entry || error)
   useEffect(() => {
     if (ready) window.dispatchEvent(new Event('shangan-ready'))
@@ -257,7 +328,7 @@ function App() {
     }
   }, [user, entry, params.has('run')])
   useBack(() => {
-    if (entry) return false
+    if (entry || methodRun) return false
     if (drawer) {
       setDrawer(false)
       return true
@@ -385,6 +456,7 @@ function App() {
       <div
         className={'library-shell' + (drawer ? ' drawer' : '') + (collapsed ? ' collapsed' : '')}
         inert={!!busy}
+        hidden={!!methodRun}
       >
         {drawer && <button className="side-mask" aria-label="收起侧栏" onClick={() => setDrawer(false)} />}
         <aside className="side">
@@ -500,7 +572,7 @@ function App() {
               <Modules ctx={ctx} />
             </>
           ) : view === 'methods' ? (
-            <MethodLibrary params={params} cache={methods} />
+            <MethodLibrary params={params} cache={methods} inlinePractice={false} />
           ) : view === 'papers' || view === 'mock' ? (
             <PaperLibrary key={route} ctx={ctx} params={params} mock={view === 'mock'} />
           ) : view === 'history' ? (
@@ -526,6 +598,15 @@ function App() {
           )}
         </main>
       </div>
+      {lesson && methodRun && (
+        <MethodWorkspace
+          key={route}
+          id={methodRun}
+          lesson={lesson}
+          user={user}
+          collection={params.get('collection') || 'all'}
+        />
+      )}
       <ModalErrors.Provider value={error}>
         {modal === 'paper' && paper && (
           <PaperDialog ctx={ctx} p={paper} mock={view === 'mock'} close={close} />

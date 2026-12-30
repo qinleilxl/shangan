@@ -106,7 +106,7 @@ export function record(points: Point[], layout: Layout, b: Brush): Stroke {
       if (['page', 'paper', 'options'].includes(k)) return false
       const { x, y, w, h } = layout[k]
       return w && h && points.every(([a, b]) => a >= x && a <= x + w && b >= y && b <= y + h)
-    }) ?? 'page'
+    }) ?? (layout.page ? 'page' : 'material')
   const { x, y, w, h } = layout[area]
   return {
     ...b,

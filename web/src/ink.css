@@ -1,4 +1,5 @@
 .ink-toolbar,
+.ink-actions,
 .ink-pens,
 .ink-toolbar button,
 .ink-caption,
@@ -149,6 +150,12 @@
   overflow: auto;
   overscroll-behavior: contain;
   margin-top: 12px;
+}
+.reading-exam .ink-toolbar {
+  margin: 0 0 6px;
+}
+.reading-exam .ink-caption {
+  margin: 0 0 6px;
 }
 .material .ink-zone .rich {
   max-height: none;

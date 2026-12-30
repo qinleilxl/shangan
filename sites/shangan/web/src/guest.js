@@ -54,6 +54,7 @@ async function ink(state, params, body) {
   if (!body) return previous
   validateInk(body)
   requireInkWrite(previous.revision === body.revision)
+  if (!body.revision && !body.strokes.length) return previous
   const next = { revision: crypto.randomUUID(), strokes: body.strokes }
   await write(key, next)
   return next

@@ -334,12 +334,12 @@
   }
 }
 @media (min-width: 980px) and (max-width: 1440px) and (any-pointer: coarse) and (orientation: landscape) {
-  .exam .question:has(.ink-notes) {
+  .exam:not(.reading-exam) .question:has(.ink-notes) {
     position: relative;
     padding-inline-end: calc(36% + 32px);
     min-height: calc(100dvh - 125px);
   }
-  .exam .ink-notes {
+  .exam:not(.reading-exam) .ink-notes {
     position: absolute;
     right: 16px;
     top: 19px;
@@ -347,7 +347,7 @@
     margin-top: 0;
     background: white;
   }
-  .exam .ink-dots {
+  .exam:not(.reading-exam) .ink-dots {
     height: max(420px, calc(100dvh - 226px));
   }
   .exam .ink-toolbar.expanded {

@@ -103,14 +103,7 @@ function InkPage({
   const actions = [
     ['撤销笔迹', Undo2, !doc.canUndo, () => doc.undo()],
     ['重做笔迹', Redo2, !doc.canRedo, () => doc.redo()],
-    [
-      '清空本题笔迹',
-      Trash2,
-      !doc.strokes.length,
-      () => {
-        if (confirm('清空本题的全部批注和草稿？本次操作可以撤销。')) doc.commit([])
-      },
-    ],
+    ['清空本题笔迹', Trash2, !doc.strokes.length, () => doc.commit([])],
   ] as const
   return (
     <Ink.Provider value={{ doc, prefs, set }}>
@@ -153,17 +146,6 @@ function InkPage({
                 </button>
               ))}
               <span className="ink-divider" />
-              {actions.map(([label, Icon, disabled, run]) => (
-                <button
-                  key={label}
-                  aria-label={label}
-                  title={label}
-                  disabled={disabled || blocked}
-                  onClick={run}
-                >
-                  <Icon size={19} />
-                </button>
-              ))}
               <button
                 aria-label="手指书写"
                 title="手指书写"
@@ -174,6 +156,19 @@ function InkPage({
               >
                 <Fingerprint size={19} />
               </button>
+            </div>
+            <div className="ink-actions" role="group" aria-label="编辑笔迹">
+              {actions.map(([label, Icon, disabled, run]) => (
+                <button
+                  key={label}
+                  aria-label={label}
+                  title={Icon === Trash2 ? label + "，可撤销" : label}
+                  disabled={disabled || blocked}
+                  onClick={run}
+                >
+                  <Icon size={19} />
+                </button>
+              ))}
             </div>
           </>
         )}

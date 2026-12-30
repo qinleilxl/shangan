@@ -88,6 +88,44 @@ struct Paper: Decodable, Identifiable {
   let id, title, subject, region: String
   let count, year, minutes: Int
 }
+
+enum ExamYear: Hashable {
+  case all, lastThree, lastFive, specific(Set<Int>)
+
+  var value: String {
+    switch self {
+    case .all: ""
+    case .lastThree: "近三年"
+    case .lastFive: "近五年"
+    case .specific(let years): years.sorted(by: >).map(String.init).joined(separator: ",")
+    }
+  }
+
+  var title: String {
+    self == .all ? "全部年份" : value.replacingOccurrences(of: ",", with: "、")
+  }
+
+  var selected: Set<Int> {
+    if case let .specific(years) = self { return years }
+    return []
+  }
+
+  func toggling(_ year: Int) -> ExamYear {
+    var years = selected
+    if !years.insert(year).inserted { years.remove(year) }
+    return years.isEmpty ? .all : .specific(years)
+  }
+
+  func contains(_ year: Int, latest: Int) -> Bool {
+    switch self {
+    case .all: true
+    case .lastThree: (latest - 2...latest).contains(year)
+    case .lastFive: (latest - 4...latest).contains(year)
+    case .specific(let years): years.contains(year)
+    }
+  }
+}
+
 typealias FocusRanges = [[Int]]
 struct Guide: Decodable {
   struct Focus: Decodable {
@@ -133,8 +171,8 @@ struct InkAttempt: Decodable, Identifiable {
 }
 struct InkReviewRequest: Identifiable {
   let id = UUID()
-  let question: String
-  let attempt: String?
+  let page: Exam
+  let fromWorkspace: Bool
 }
 struct Exam: Decodable, Identifiable {
   let id, title, mode: String
@@ -151,8 +189,10 @@ struct Exam: Decodable, Identifiable {
   var timing: Timing?
   var minutes: Int?
   var remainingMs, elapsedMs: Double?
+  var reviewAttempt: InkAttempt?
   var reviewAttempts: [InkAttempt]?
   var timed: Bool { (minutes ?? 0) > 0 || deadline != nil }
+  var isMethodPractice: Bool { mode == "method" && !timed && method != nil }
   var usesClock: Bool { timed && !finished }
   var question: Question { questions[pos] }
   var finished: Bool { ended != nil }

@@ -1,6 +1,6 @@
 # 上岸手记
 
-[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.10 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.10/ShanganPad-1.2.10.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.7（44）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.10/Shangan-iPad-2.4.7-44.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
+[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.14 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/ShanganPad-1.2.14.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.8（45）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/Shangan-iPad-2.4.8-45.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
 
 上岸手记是一套公考练习工具。可以在电脑上按考点刷题，在手机上继续模考，也可以在 Android 平板或 iPad 上用手写笔直接在题目上演算。支持行测、申论、职测和综应，默认备考地区为重庆，可在右上角切换。
 
@@ -14,9 +14,19 @@
 
 Web、Android 和 iPad 共用一份考点索引。选择「数量关系」可直接练行程、工程、概率、几何等题型。其余模块先选题型，再选细分考点，例如「言语理解与表达 → 片段阅读 → 标题选择」或「资料分析 → 增长 → 增长量计算」。也可以保留「全部考点」或「本类全部」混合练习。
 
-数字表示当前地区和年份内可抽取的去重题量。切换地区或年份会重置考点。题型依据原卷标签、题干、选项和解析自动归类，跨考点题只取一个主要考点，可能存在误分。原卷题号、题目 ID 和练习记录保持不变。已导入题库的用户更新客户端即可使用本机细分筛选。
+**资料分析**默认按篇练习。选择「全部考点」会按原卷顺序带上同一篇材料下的所有题。选择具体题型或细分考点后，保留完整材料，只练符合条件的题。材料和题目可分别滚动，宽屏左右排列，窄屏上下排列。同篇切题会保留材料的阅读位置。
+
+**年份筛选**可以同时勾选多个具体年份。点「全部年份」「近三年」或「近五年」会清除具体年份，点具体年份会取消快捷范围。取消最后一个具体年份后恢复「全部年份」。近年从所选地区和科目最新收录的年份往前数，按连续自然年计算。
+
+在专项练习中，勾选结果直接显示在年份框内，收起菜单时统一刷新。标题和筛选项固定在顶部，「开始练习」固定在底部，考点、题量和模式可以上下滚动。
+
+「全部考点」下的资料分析显示可练的材料篇数，其余选项显示去重后的可练题量。切换地区或年份会重置考点。题型依据原卷标签、题干、选项和解析自动归类，跨考点题只取一个主要考点，可能存在误分。原卷题号、题目 ID 和练习记录保持不变。已导入题库的用户更新客户端即可使用本机细分筛选。
 
 维护完整题库时，导入所有试卷后运行 `npm run bank:topics` 重建同题索引与考点索引，再运行 `node scripts/offline-web.mjs` 更新离线网页和 iPad 资源。用 `python3 scripts/topic-skills.py --check` 检查分类结果能否复现，`npm test` 验证题量与抽题。仅使用部分题库时可直接使用随源码提供的完整索引。
+
+## 平板笔迹
+
+点工具栏的垃圾桶可清空本题笔迹，误清时点撤销即可恢复。清空笔迹会保留答案、标记和其他题目的笔迹。Android 平板如果无法使用三指双击重做，可以用双指按住纸面 0.6 秒后松开，或点工具栏的重做按钮。
 
 ## 平板阅读设置
 
@@ -32,7 +42,7 @@ Web、Android 和 iPad 共用一份考点索引。选择「数量关系」可直
 
 当前收录 **2,448 套试卷、96,654 题次**。Android、iPad 和电脑离线网页共用同一份 `.bank`。准备好客户端和题库后，在客户端点「导入离线题库」，选择下载好的文件。无需解压题库，导入后可断网练习。
 
-**[下载离线网页版](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.10/Shangan-Web.zip)** · [版本说明与校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.10)
+**[下载离线网页版](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/Shangan-Web.zip)** · [版本说明与校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.14)
 
 - 电脑解压后用新版 Chrome 或 Edge 打开 `index.html`，无需启动服务器。也可将两个文件放在独立 HTTPS 域名根目录，成功打开一次并完成缓存后可以断网刷新。独立网页只在当前浏览器保存记录，不请求登录或云服务。请保留同一个浏览器、文件位置或站点地址。
 - **Android 和 iPad** 首次启动时，点「导入离线题库」选择本人有权使用的 `Shangan.bank`，等待校验和保存。导入后直接在本机练习，无需登录。也可选「在线练习」，或用「体验手写」的两道独立示例测试手写笔。示例不计入练习记录。
@@ -60,7 +70,7 @@ node scripts/offline-web.mjs
 | 使用方式 | 从哪里开始 | 学习记录 |
 | --- | --- | --- |
 | 网页版 | 打开 [shangan.qinleilxl.com](https://shangan.qinleilxl.com)，无需登录即可练习 | 未登录保存在此浏览器，登录后按账号同步 |
-| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.10)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
+| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.14)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
 | iPad 原生应用 | 在 Mac 上用 [Xcode 编译并签名安装](./iPad/README.md#从-mac-安装到-ipad) | 优先导入题库，未登录的记录只存本机 |
 | 本机网页 | 按下方步骤准备 Node.js、依赖和题库 | 默认保存在本机 SQLite 数据库 |
 
@@ -82,7 +92,7 @@ node scripts/offline-web.mjs
 
 ## 自行安装 iPad 应用
 
-[下载 iPad 2.4.7（44）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.10/Shangan-iPad-2.4.7-44.zip)，解压后打开 `iPad/Shangan.xcodeproj`。从 2.4.4（40）起支持 iPadOS 16.0 及以上。使用 iPadOS 16 的用户请先确认 TestFlight 显示的是构建 40 或更新版本。
+[下载 iPad 2.4.8（45）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/Shangan-iPad-2.4.8-45.zip)，解压后打开 `iPad/Shangan.xcodeproj`。从 2.4.4（40）起支持 iPadOS 16.0 及以上。使用 iPadOS 16 的用户请先确认 TestFlight 显示的是构建 40 或更新版本。
 
 在 iPad 上安装 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，然后用 Safari 打开[上岸手记公开测试链接](https://testflight.apple.com/join/X85dnRyP)，点「接受」并安装。无需输入兑换码。已经加入的用户直接在 TestFlight 中更新即可。
 

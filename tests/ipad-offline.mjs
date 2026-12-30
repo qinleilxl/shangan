@@ -70,6 +70,19 @@ try {
       const groups = await request('/api/subsets?' + new URLSearchParams({ topic: '资料分析', region }))
       if (!groups.find(row => row.name === '增长')?.skills?.find(item => item.name === '增长量计算'))
         throw Error('Missing nested growth skills')
+      const scope = { topic: '资料分析', region: '广西', year: '2026' }
+      const [summary] = await request('/api/subsets?' + new URLSearchParams(scope))
+      const data = await request('/api/start', { mode: 'topic', ...scope, materialCount: 2 })
+      if (summary.totalMaterials !== 3 || summary.total !== 18 || data.questions.length !== 12 ||
+          data.questions[0].materialId === data.questions[6].materialId ||
+          data.questions.some((q, i) => q.materialId !== data.questions[i < 6 ? 0 : 6].materialId))
+        throw Error('Incomplete six-question passage in offline practice')
+      const years = { topic: '资料分析', region, year: '2026,2024' }
+      const [group] = await request('/api/subsets?' + new URLSearchParams(years))
+      const targeted = await request('/api/start', { mode: 'topic', ...years, subtopic: '增长量计算', count: 5 })
+      if (group.totalMaterials !== 10 || group.total !== 50 || targeted.questions.length !== 3 ||
+          targeted.questions.some(q => !q.material || q.skill !== '增长量计算'))
+        throw Error('Incorrect year or subtopic in targeted offline practice')
       const run = await request('/api/start', { mode: 'topic', topic, region, subtopic: '行程问题', count: 5 })
       if (run.questions.length !== 5 || run.questions.some(q => q.skill !== '行程问题'))
         throw Error('Unexpected question in specialist practice')
@@ -77,7 +90,9 @@ try {
       const question = '47-515'
       if (!saved) {
         const { id } = await request('/api/start', { mode: 'review', ids: [question] })
-        await request('/api/update', { id, pos: 0, choice: 'A', mark: true })
+        await request('/api/update', { id, pos: 0, choice: 'A', mark: true, lock: true })
+        const empty = await request('/api/ink', { id, question, revision: '', strokes: [] })
+        if (empty.revision) throw Error('Created an empty ink version')
         const stroke = {
           id: 'p1',
           tool: 'fountainPen',
@@ -97,6 +112,11 @@ try {
       await request('/api/ink', { id, question, revision: '', strokes: [] }, 409)
       const ink = await request('/api/ink?id=' + id + '&question=' + question)
       const exam = await request('/api/session?id=' + id)
+      const retry = await request('/api/start', { mode: 'review', ids: [question] })
+      await request('/api/update', { id: retry.id, pos: 0, choice: 'B', lock: true })
+      const preview = await request('/api/ink-history?' + new URLSearchParams({ question, attempt: retry.id }))
+      if (preview.id !== id || preview.reviewAttempts.length !== 1 || preview.reviewAttempts[0].id !== id)
+        throw Error('Blank retry appeared in the saved ink list')
       return {
         saved,
         ink,

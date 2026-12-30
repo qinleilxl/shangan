@@ -28,6 +28,8 @@ import {
 
 import { Guide } from './Guide'
 import { useExamClock } from './useExamClock'
+import { useReading } from '../../sites/shangan/web/src/useReading'
+import { QuestionBody } from '../../sites/shangan/web/src/QuestionBody'
 import { useQuestionSwipe } from '../../sites/shangan/web/src/useQuestionSwipe'
 import { InkBook, InkArea, InkPaper, InkOptions } from './Ink'
 import type { InkDocument } from './InkDocument'
@@ -67,6 +69,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
   const submitting = useRef(false)
   const q = s.questions[pos],
     answer = answers[q.id] || ''
+  const reading = useReading(s.questions, pos)
   const total = s.questions.length,
     timed = s.minutes > 0
   const locked = q.answer !== undefined || !!s.ended
@@ -344,7 +347,7 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
   const activity = operation || (destination !== null ? '正在读取第 ' + (destination + 1) + ' 题…' :
     !clock.ready && !clock.error && !clock.expired ? '正在加载试题并同步计时…' : '')
   return (
-    <main className="exam page">
+    <main className={reading.split ? "exam page reading-exam" : "exam page"}>
       <div className="exam-head">
         <button className="plain" onClick={() => (s.ended ? setReport(true) : setDialog('exit'))}>
           <ChevronLeft size={19} />
@@ -411,93 +414,91 @@ export function Exam({ initial, stars, exit, start, onStar }: Props) {
             {s.mode === 'topic' && q.skill && ' · ' + q.topic + ' · ' + q.skill}
           </p>
           <InkBook ref={ink} session={s.id} question={q.id}>
-            {q.material && (
-              <details className="material" open key={q.id}>
-                <summary>阅读材料</summary>
-                <div className="ink-material-scroll">
-                  <InkArea area="material">
-                    <Rich text={q.material} />
-                  </InkArea>
-                </div>
-              </details>
-            )}
-            <InkArea area="stem">
-              <Rich cls="stem" text={q.stem} />
-            </InkArea>
-            {q.kind === 'essay' ? (
-              <label className="essay">
-                我的作答
-                <textarea
-                  value={answer}
-                  maxLength={10000}
-                  disabled={locked || left === 0 || moving}
-                  onChange={(e) => choose(e.target.value)}
-                  placeholder="在这里输入你的答案…"
-                />
-                <small>已写 {answer.trim().length} 字</small>
-              </label>
-            ) : (
-              <InkOptions>
-                {q.options.map((o, i) => {
-                  const v = String.fromCharCode(65 + i),
-                    selected = answer.includes(v)
-                  const yes = locked && q.answer?.includes(v)
-                  const no = locked && !yes && selected
-                  return (
-                    <InkArea area={'option-' + v} key={v}>
-                      <button
-                        disabled={locked || working || left === 0 || moving}
-                        aria-pressed={selected}
-                        className={yes ? 'right' : no ? 'incorrect' : selected ? 'selected' : ''}
-                        onClick={() =>
-                          choose(
-                            q.kind === 'multi'
-                              ? selected
-                                ? answer.replace(v, '')
-                                : [...answer, v].sort().join('')
-                              : v,
-                          )
-                        }
-                      >
-                        <b>{v}</b>
-                        <Rich text={o} />
-                        {yes ? <Check size={20} /> : no ? <X size={20} /> : null}
-                      </button>
-                    </InkArea>
-                  )
-                })}
-              </InkOptions>
-            )}
-            <InkPaper />
-            {locked && (
-              <div className="analysis">
-                <h3>
-                  {q.kind === 'essay'
-                    ? '作答复盘'
-                    : !answer
-                      ? '未作答'
-                      : q.answer === answer
-                        ? '回答正确'
-                        : '回答错误'}
-                </h3>
-                {q.kind !== 'essay' ? (
-                  <p>
-                    参考答案 <strong>{q.answer}</strong>　你的答案 <b>{answer || '未答'}</b>
-                  </p>
-                ) : (
-                  q.answer && <Rich text={q.answer} focus={q.focus?.reference} />
-                )}
-                <div className="muted">{[q.topic, q.skill || q.subtopic].filter(Boolean).join(' · ')}</div>
-                {q.guide && <Guide key={q.id} guide={q.guide} choice={answer} />}
-                {q.analysis ? (
-                  <InkArea area="analysis">
-                    <Rich text={q.analysis} focus={q.focus?.analysis} />
-                  </InkArea>
-                ) : (
-                  <StationeryState compact>该题暂无参考解析。</StationeryState>
-                )}
+            <QuestionBody reading={reading} passage={
+              <div className="ink-material-scroll">
+                <InkArea area="material">
+                  <Rich text={q.material} />
+                </InkArea>
               </div>
-            )}
+            }>
+              <InkArea area="stem">
+                <Rich cls="stem" text={q.stem} />
+              </InkArea>
+              {q.kind === 'essay' ? (
+                <label className="essay">
+                  我的作答
+                  <textarea
+                    value={answer}
+                    maxLength={10000}
+                    disabled={locked || left === 0 || moving}
+                    onChange={(e) => choose(e.target.value)}
+                    placeholder="在这里输入你的答案…"
+                  />
+                  <small>已写 {answer.trim().length} 字</small>
+                </label>
+              ) : (
+                <InkOptions>
+                  {q.options.map((o, i) => {
+                    const v = String.fromCharCode(65 + i),
+                      selected = answer.includes(v)
+                    const yes = locked && q.answer?.includes(v)
+                    const no = locked && !yes && selected
+                    return (
+                      <InkArea area={'option-' + v} key={v}>
+                        <button
+                          disabled={locked || working || left === 0 || moving}
+                          aria-pressed={selected}
+                          className={yes ? 'right' : no ? 'incorrect' : selected ? 'selected' : ''}
+                          onClick={() =>
+                            choose(
+                              q.kind === 'multi'
+                                ? selected
+                                  ? answer.replace(v, '')
+                                  : [...answer, v].sort().join('')
+                                : v,
+                            )
+                          }
+                        >
+                          <b>{v}</b>
+                          <Rich text={o} />
+                          {yes ? <Check size={20} /> : no ? <X size={20} /> : null}
+                        </button>
+                      </InkArea>
+                    )
+                  })}
+                </InkOptions>
+              )}
+              <InkPaper />
+              {locked && (
+                <div className="analysis">
+                  <h3>
+                    {q.kind === 'essay'
+                      ? '作答复盘'
+                      : !answer
+                        ? '未作答'
+                        : q.answer === answer
+                          ? '回答正确'
+                          : '回答错误'}
+                  </h3>
+                  {q.kind !== 'essay' ? (
+                    <p>
+                      参考答案 <strong>{q.answer}</strong>　你的答案 <b>{answer || '未答'}</b>
+                    </p>
+                  ) : (
+                    q.answer && <Rich text={q.answer} focus={q.focus?.reference} />
+                  )}
+                  <div className="muted">{[q.topic, q.skill || q.subtopic].filter(Boolean).join(' · ')}</div>
+                  {q.guide && <Guide key={q.id} guide={q.guide} choice={answer} />}
+                  {q.analysis ? (
+                    <InkArea area="analysis">
+                      <Rich text={q.analysis} focus={q.focus?.analysis} />
+                    </InkArea>
+                  ) : (
+                    <StationeryState compact>该题暂无参考解析。</StationeryState>
+                  )}
+                </div>
+              )}
+            </QuestionBody>
           </InkBook>
           <div className="exam-foot">
             <button className="outline" disabled={pos === 0 || working || moving} onClick={() => jump(pos - 1)}>

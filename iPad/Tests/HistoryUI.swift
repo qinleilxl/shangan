@@ -6,6 +6,7 @@ import XCTest
   private var originalInkPixels: Int?
   private var undo: XCUIElement { app.buttons["ink.undo"].firstMatch }
   private var redo: XCUIElement { app.buttons["ink.redo"].firstMatch }
+  private var clear: XCUIElement { app.buttons["ink.clear"].firstMatch }
   private var optionD: XCUIElement { app.buttons["answer.option.D"].firstMatch }
   private var browse: XCUIElement { app.buttons["浏览与点选"].firstMatch }
   func testReviewVersions() throws {
@@ -17,6 +18,7 @@ import XCTest
     history.tap()
     let previous = app.buttons["ink.attempt.previous"].firstMatch
     XCTAssertTrue(previous.waitForExistence(timeout: 6), app.debugDescription)
+    XCTAssertFalse(app.buttons["ink.attempt.current"].exists)
     previous.tap()
     XCTAssertTrue(app.staticTexts["已保存 1 笔"].waitForExistence(timeout: 6))
     XCTAssertTrue(app.staticTexts["我的答案 B"].exists)
@@ -27,12 +29,27 @@ import XCTest
     XCTAssertTrue(app.staticTexts["已保存 1 笔"].exists)
     XCTAssertFalse(undo.exists && undo.isHittable)
     app.buttons["ink.versions"].firstMatch.tap()
-    app.buttons["ink.attempt.current"].firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["这次作答没有已保存的笔迹"].waitForExistence(timeout: 6))
-    XCTAssertTrue(app.staticTexts["我的答案 A"].exists)
+    app.buttons["ink.attempt.earliest"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["我的答案 C"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.staticTexts["已保存 1 笔"].waitForExistence(timeout: 6))
     app.buttons["返回"].firstMatch.tap()
     XCTAssertTrue(history.waitForExistence(timeout: 6))
-    print("HISTORY read-only versions switched and returned")
+    print("HISTORY empty retry excluded, read-only versions switched and returned")
+  }
+
+  func testNoInkStaysOnQuestion() {
+    continueAfterFailure = false
+    app.launchEnvironment["HISTORY_VERSIONS"] = "1"
+    app.launchEnvironment["HISTORY_EMPTY"] = "1"
+    app.launch()
+    let history = app.buttons["ink.history"].firstMatch
+    XCTAssertTrue(history.waitForExistence(timeout: 12))
+    history.tap()
+    XCTAssertTrue(app.staticTexts["这道题还没有保存的笔迹。"].waitForExistence(timeout: 6), app.debugDescription)
+    app.buttons["知道了"].firstMatch.tap()
+    XCTAssertTrue(history.waitForExistence(timeout: 6))
+    XCTAssertFalse(app.buttons["ink.versions"].exists)
+    print("HISTORY no versions, remained in original workspace")
   }
   private var confirm: XCUIElement {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "确认")).firstMatch
@@ -48,6 +65,7 @@ import XCTest
     XCTAssertTrue(confirm.exists)
     XCTAssertFalse(undo.isEnabled)
     XCTAssertFalse(redo.isEnabled)
+    XCTAssertFalse(clear.isEnabled)
     XCTAssertFalse(confirm.isEnabled)
     XCTAssertFalse(optionD.isSelected)
   }
@@ -311,6 +329,18 @@ import XCTest
     redo.tap()
     try check("mixed-toolbar-redo", visible: true)
     XCTAssertFalse(confirm.isEnabled)
+    optionD.tap()
+    XCTAssertTrue(clear.isEnabled)
+    clear.tap()
+    XCTAssertFalse(clear.isEnabled)
+    XCTAssertTrue(optionD.isSelected)
+    XCTAssertEqual(try countInk("single-tap-clear"), 0)
+    undo.tap()
+    XCTAssertTrue(clear.isEnabled)
+    XCTAssertEqual(try countInk("clear-undo"), originalInkPixels)
+    redo.tap()
+    XCTAssertEqual(try countInk("clear-redo"), 0)
+    XCTAssertTrue(optionD.isSelected)
   }
 
   func testSwipeBoundsAndInk() throws {

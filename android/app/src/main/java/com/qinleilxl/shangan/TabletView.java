@@ -9,10 +9,12 @@ import android.webkit.WebMessage;
 import android.webkit.WebMessagePort;
 import android.webkit.WebView;
 
-/** Own only pen streams that start over the paper. A pen can take over from a
- * resting hand, but a finger can never take over from the tip, including on UP. */
+/** Single fingers go to WebView. A pen can take over from a resting hand or
+ * a multi-finger gesture, but a finger can never take over from the tip. */
 final class TabletView extends WebView {
     private WebMessagePort channel;
+    private final HistoryGesture history;
+    private boolean writing;
     private int pointer = -1;
     private boolean suppressTouch;
     private float top, bottom;
@@ -24,6 +26,7 @@ final class TabletView extends WebView {
     TabletView(MainActivity parent) {
         super(parent);
         owner = parent;
+        history = new HistoryGesture(getResources().getDisplayMetrics().density);
         if (Build.VERSION.SDK_INT >= 33) setAutoHandwritingEnabled(false);
     }
 
@@ -52,11 +55,14 @@ final class TabletView extends WebView {
                     return;
                 }
                 String[] parts = data.split(" ");
-                if (parts.length == 3 && parts[0].matches("[a-zA-Z0-9_-]+")) {
+                if ((parts.length == 3 || (parts.length == 4 && "browse".equals(parts[3]))) &&
+                        parts[0].matches("[a-zA-Z0-9_-]+")) {
                     try {
                         float start = Float.parseFloat(parts[1]);
                         float end = Float.parseFloat(parts[2]);
                         if (start >= 0 && end > start && Float.isFinite(end)) {
+                            if (!sheet.equals(parts[0])) history.reset();
+                            writing = parts.length == 3;
                             top = start;
                             bottom = end;
                             sheet = parts[0];
@@ -65,6 +71,7 @@ final class TabletView extends WebView {
                     } catch (NumberFormatException ignored) { }
                 }
                 sheet = "";
+                history.reset();
                 pointer = -1;
             }
         });
@@ -83,12 +90,34 @@ final class TabletView extends WebView {
     }
 
     void disconnect() {
+        history.reset();
         if (channel != null) channel.close();
         channel = null;
         testing = false;
         suppressTouch = false;
         pointer = -1;
         sheet = "";
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused) history.reset();
+    }
+
+    private void cancelWebTouch(MotionEvent e) {
+        // The second pointer has not been dispatched to WebView. Including
+        // it in CANCEL can leave Chromium waiting for a contact it never saw.
+        int index = e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN && e.getActionIndex() == 0 ? 1 : 0;
+        MotionEvent.PointerProperties contact = new MotionEvent.PointerProperties();
+        MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
+        e.getPointerProperties(index, contact);
+        e.getPointerCoords(index, coords);
+        MotionEvent cancel = MotionEvent.obtain(e.getDownTime(), e.getEventTime(), MotionEvent.ACTION_CANCEL,
+                1, new MotionEvent.PointerProperties[]{contact}, new MotionEvent.PointerCoords[]{coords},
+                e.getMetaState(), e.getButtonState(), e.getXPrecision(), e.getYPrecision(), e.getDeviceId(),
+                e.getEdgeFlags(), e.getSource(), e.getFlags());
+        super.onTouchEvent(cancel);
+        cancel.recycle();
     }
 
     private void sample(StringBuilder out, float x, float y, float pressure, long time) {
@@ -107,19 +136,16 @@ final class TabletView extends WebView {
         if (testing && down) {
             send("probe " + e.getToolType(index) + " " + e.getX(index) + " " + e.getY(index));
         }
-        if (down && pointer == -1 && !sheet.isEmpty() && e.getY(index) >= top && e.getY(index) < bottom) {
+        boolean inPaper = !sheet.isEmpty() && e.getY(index) >= top && e.getY(index) < bottom;
+        if (down && pointer == -1 && writing && inPaper) {
             int tool = e.getToolType(index);
             if (tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER) {
+                history.reset();
                 InputDevice device = e.getDevice();
                 InputDevice.MotionRange range = device == null ? null
                         : device.getMotionRange(MotionEvent.AXIS_PRESSURE, e.getSource());
                 pressureMax = range != null && range.getMax() > 0 ? range.getMax() : 1;
-                if (action == MotionEvent.ACTION_POINTER_DOWN && !suppressTouch) {
-                    MotionEvent cancel = MotionEvent.obtain(e);
-                    cancel.setAction(MotionEvent.ACTION_CANCEL);
-                    super.onTouchEvent(cancel);
-                    cancel.recycle();
-                }
+                if (action == MotionEvent.ACTION_POINTER_DOWN && !suppressTouch) cancelWebTouch(e);
                 suppressTouch = true;
                 pointer = e.getPointerId(index);
                 requestUnbufferedDispatch(e);
@@ -128,14 +154,22 @@ final class TabletView extends WebView {
         boolean up = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP;
         boolean rejected = up && Build.VERSION.SDK_INT >= 33 &&
                 (e.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
+        if (pointer < 0 && !sheet.isEmpty()) {
+            String command = history.accept(e, inPaper, rejected);
+            if (history.multi() && !suppressTouch) {
+                // Cancel the first contact before it can select an option or
+                // add a compatibility stroke that would empty the redo stack.
+                cancelWebTouch(e);
+                suppressTouch = true;
+                send(sheet + " multi");
+            }
+            if (command != null) send(sheet + " " + command);
+        }
         if (!suppressTouch) {
             // Some WebViews translate a rejected final finger into a normal pointerup.
             // Cancel it before it can select an option or commit a compatibility stroke.
             if (rejected && action == MotionEvent.ACTION_UP) {
-                MotionEvent cancel = MotionEvent.obtain(e);
-                cancel.setAction(MotionEvent.ACTION_CANCEL);
-                super.onTouchEvent(cancel);
-                cancel.recycle();
+                cancelWebTouch(e);
                 return true;
             }
             return super.onTouchEvent(e);

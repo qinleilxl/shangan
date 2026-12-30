@@ -27,7 +27,7 @@ import XCTest
     let item = button(name)
     XCTAssertTrue(item.exists || item.waitForExistence(timeout: 12), "Missing button \(name)\n\(app.debugDescription)")
     // These fixed toolbar controls can appear to accessibility during the workspace transition.
-    if ["保存并退出", "标记", "交卷", "answer.option.A"].contains(name) {
+    if ["保存并退出", "标记", "交卷", "确认答案", "确认", "answer.option.A"].contains(name) {
       let ready = NSPredicate { _, _ in item.isHittable && item.isEnabled }
       let wait = XCTNSPredicateExpectation(predicate: ready, object: nil)
       XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 12), .completed)
@@ -62,15 +62,16 @@ import XCTest
     print("GUEST verified first-launch import and 403 recovery")
   }
 
+  private func verifyPage(_ number: Int, strokes: Int) {
+    let page = app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "答题卡，第 \(number) 题，")).firstMatch
+    XCTAssertTrue(page.waitForExistence(timeout: 10), app.debugDescription)
+    let loaded = NSPredicate { _, _ in self.button("ink.undo").value as? String == String(strokes) }
+    let wait = XCTNSPredicateExpectation(predicate: loaded, object: nil)
+    XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 5), .completed)
+  }
+
   func testImportAndRefresh() throws {
-    func verifyPage(_ number: Int, strokes: Int) {
-      let page = app.buttons.matching(
-        NSPredicate(format: "label BEGINSWITH %@", "答题卡，第 \(number) 题，")).firstMatch
-      XCTAssertTrue(page.waitForExistence(timeout: 5))
-      let loaded = NSPredicate { _, _ in self.button("ink.undo").value as? String == String(strokes) }
-      let wait = XCTNSPredicateExpectation(predicate: loaded, object: nil)
-      XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 5), .completed)
-    }
     func drag(_ dx: CGFloat, hold: TimeInterval = 0) {
       let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.73, dy: 0.53))
       origin.press(forDuration: 0.06, thenDragTo: origin.withOffset(CGVector(dx: dx, dy: 0)),
@@ -167,6 +168,7 @@ import XCTest
     let orientation = XCUIDevice.shared.orientation
     XCUIDevice.shared.orientation = .landscapeLeft
     defer { XCUIDevice.shared.orientation = orientation }
+    app.launchEnvironment["METHOD_INK"] = "1"
     app.launch()
     tap("专项练习")
     tap("按解题方法练习")
@@ -183,29 +185,60 @@ import XCTest
     lesson.tap()
     XCTAssertTrue(app.staticTexts["这题怎么解"].waitForExistence(timeout: 10))
     tap("配套真题")
+    let originalRow = button("method.question.7525984-16070169")
+    let originalY = originalRow.frame.midY
     tap("method.question.7525984-16070169")
+    verifyPage(1, strokes: 0)
+    XCTAssertTrue(button("纸张与手势").exists)
+    XCTAssertTrue(button("交卷").exists)
+    // The split view can stay in XCTest's tree while the full-screen sheet covers it.
+    let sidebar = button("学习首页")
+    XCTAssertFalse(sidebar.exists && sidebar.isHittable)
+    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.56))
+    start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 140, dy: 40)))
+    verifyPage(1, strokes: 1)
+    tap("ink.undo")
+    verifyPage(1, strokes: 0)
+    tap("ink.redo")
+    verifyPage(1, strokes: 1)
+    tap("浏览与点选")
     tap("answer.option.C")
-    XCTAssertFalse(button("交卷").exists)
+    XCTAssertTrue(button("answer.option.C").isSelected)
+    tap("确认答案")
     let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "本题用「代入选项排除」")).firstMatch
     XCTAssertTrue(explanation.waitForExistence(timeout: 8), app.debugDescription)
+    shot("method-ink")
     tap("下一题")
-    XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "原卷第 21 题")).firstMatch.waitForExistence(timeout: 8))
+    verifyPage(2, strokes: 0)
     tap("返回解题方法")
-    XCTAssertTrue(button("method.question.7525984-16070169").isHittable)
+    XCTAssertTrue(button("返回解题方法").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(originalRow.waitForExistence(timeout: 10))
+    XCTAssertEqual(originalRow.frame.midY, originalY, accuracy: 2)
+    tap("method.question.7525984-16070169")
+    verifyPage(1, strokes: 1)
+    XCTAssertTrue(button("answer.option.C").isSelected)
+    tap("下一题")
+    tap("返回解题方法")
     tap("返回方法列表")
     XCTAssertTrue(lesson.waitForExistence(timeout: 8))
     XCTAssertTrue(app.staticTexts["精华方法 · 3 种方法"].exists)
     tap("学习记录")
     let history = try await recent()
     let id = try XCTUnwrap(history.first { $0.method == "option-check" }?.id)
+    let activeRow = button("history.resume." + id)
+    XCTAssertTrue(activeRow.waitForExistence(timeout: 8))
+    XCTAssertTrue(activeRow.label.contains("未交卷") && activeRow.label.contains("继续答题"), activeRow.label)
     for _ in 0..<2 {
       tap("history.resume." + id)
-      XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "原卷第 21 题")).firstMatch.waitForExistence(timeout: 8))
+      verifyPage(2, strokes: 0)
+      tap("上一题")
+      verifyPage(1, strokes: 1)
+      tap("下一题")
       tap("返回学习记录")
       XCTAssertTrue(button("history.resume." + id).waitForExistence(timeout: 8))
       XCTAssertFalse(button("返回方法列表").exists)
     }
-    print("METHOD native catalogue, original question, answer and targeted explanation verified")
+    print("METHOD shared workspace, undo, redo, per-question ink, confirmation, lesson and history verified")
   }
 
   func testMethodScrollLoadsNextPage() {
@@ -326,6 +359,8 @@ import XCTest
     app.launch()
     tap("继续答题")
     XCTAssertTrue(button("返回解题方法").waitForExistence(timeout: 12), app.debugDescription)
+    tap("返回解题方法")
+    XCTAssertTrue(app.staticTexts["用门槛值筛增长率"].waitForExistence(timeout: 8), app.debugDescription)
     tap("学习首页")
     tap("快速解题方法")
     let first = button("method.card.growth-fraction")
@@ -495,8 +530,14 @@ import XCTest
     tap("配套真题")
     tap("method.question.7525984-16070256")
     tap("answer.option.B")
+    tap(button("确认答案").exists ? "确认答案" : "确认")
     let guide = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "本题用「415份数法」")).firstMatch
     XCTAssertTrue(guide.waitForExistence(timeout: 8), app.debugDescription)
+    tap("交卷")
+    tap("确认交卷")
+    XCTAssertTrue(app.staticTexts["答题报告"].waitForExistence(timeout: 8))
+    tap("返回解题方法")
+    XCTAssertTrue(button("返回方法列表").waitForExistence(timeout: 8))
   }
 
   func testSelectedTopicQuestions() async throws {
@@ -507,15 +548,40 @@ import XCTest
     continueAfterFailure = false
     let existing = Set(try await recent().map(\.id))
     app.launch()
+    for route in ["真题套卷", "模拟考试"] {
+      tap(route)
+      let years = button("年份")
+      XCTAssertTrue(years.waitForExistence(timeout: 8))
+      let initial = years.frame.size
+      years.tap()
+      for year in ["2024", "2022", "2026", "2020"] { tap(year) }
+      tap("year.done")
+      XCTAssertEqual(years.value as? String, "2026、2024、2022、2020")
+      XCTAssertEqual(years.frame.size, initial)
+      years.tap()
+      tap("近三年")
+      XCTAssertEqual(years.value as? String, "近三年")
+      years.tap()
+      tap("2024")
+      tap("2024")
+      XCTAssertTrue(button("全部年份").isSelected)
+      tap("year.done")
+      XCTAssertEqual(years.value as? String, "全部年份")
+    }
     tap("专项练习")
     tap("topic.module.判断推理")
     let all = button("全部考点")
     XCTAssertTrue(all.waitForExistence(timeout: 10) && all.isSelected)
+    let startFrame = button("开始练习").frame
+    let filterFrame = button("年份").frame
     tap("topic.sub.类比推理")
     XCTAssertTrue(button("topic.sub.类比推理").isSelected)
     tap("年份")
     tap("2024")
+    tap("year.done")
     XCTAssertTrue(all.waitForExistence(timeout: 10) && all.isSelected)
+    XCTAssertEqual(button("年份").frame, filterFrame)
+    XCTAssertEqual(button("开始练习").frame, startFrame)
     tap("topic.sub.逻辑判断")
     tap("5 题")
     shot("重庆 2024 判断推理考点选择")
@@ -540,7 +606,7 @@ import XCTest
   }
 
   func testSubskillPractice() async throws {
-    struct Item: Decodable { let topic, skill: String }
+    struct Item: Decodable { let topic, material, paper: String; let skill: String?; let num: Int }
     struct Session: Decodable { let title: String; let questions: [Item] }
     continueAfterFailure = false
     app.launch()
@@ -558,13 +624,32 @@ import XCTest
     shot("reading-skills")
     tap("年份")
     tap("2026")
+    tap("year.done")
     XCTAssertTrue(button("全部考点").isSelected)
     XCTAssertFalse(button("topic.skill.标题选择").exists)
     tap("取消")
     tap("topic.module.资料分析")
+    tap("年份")
+    tap("近五年")
+    tap("年份")
+    tap("近三年")
+    tap("年份")
+    tap("2024")
+    tap("2026")
+    XCTAssertFalse(button("近三年").isSelected)
+    XCTAssertTrue(button("2024").isSelected && button("2026").isSelected)
+    tap("year.done")
+    XCTAssertEqual(button("年份").value as? String, "2026、2024")
+    XCTAssertTrue(button("1 篇").waitForExistence(timeout: 8))
+    XCTAssertTrue(button("1 篇").isSelected)
+    XCTAssertEqual(button("全部考点").value as? String, "10 篇材料")
     tap("topic.sub.增长")
+    XCTAssertTrue(button("10 题").isSelected)
+    XCTAssertFalse(button("1 篇").exists)
     tap("topic.skill.增长量计算")
+    XCTAssertEqual(button("topic.skill.增长量计算").value as? String, "3 道题")
     tap("5 题")
+    shot("material-skill-years")
     let existing = Set(try await recent().map(\.id))
     tap("开始练习")
     XCTAssertTrue(button("保存并退出").waitForExistence(timeout: 12))
@@ -574,8 +659,42 @@ import XCTest
     let (data, _) = try await URLSession.shared.data(from: url)
     let session = try JSONDecoder().decode(Session.self, from: data)
     XCTAssertEqual(session.title, "增长量计算专项练习")
-    XCTAssertEqual(session.questions.count, 5)
-    XCTAssertTrue(session.questions.allSatisfy { $0.topic == "资料分析" && $0.skill == "增长量计算" })
+    XCTAssertEqual(session.questions.count, 3)
+    XCTAssertTrue(session.questions.allSatisfy {
+      $0.topic == "资料分析" && $0.skill == "增长量计算" && !$0.material.isEmpty
+    })
+    let material = app.scrollViews["exam.material"].firstMatch
+    let question = app.scrollViews["exam.question"].firstMatch
+    XCTAssertTrue(material.waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(question.exists)
+    let orientation = XCUIDevice.shared.orientation
+    defer { XCUIDevice.shared.orientation = orientation }
+    XCUIDevice.shared.orientation = .portrait
+    let stacked = NSPredicate { _, _ in material.frame.maxY <= question.frame.minY }
+    await fulfillment(of: [XCTNSPredicateExpectation(predicate: stacked, object: nil)], timeout: 8)
+    shot("material-portrait")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let sideBySide = NSPredicate { _, _ in material.frame.maxX <= question.frame.minX }
+    await fulfillment(of: [XCTNSPredicateExpectation(predicate: sideBySide, object: nil)], timeout: 8)
+    shot("material-landscape")
+    leave()
+    // Every passage on the Guangxi 2026 paper has six questions.
+    tap("专项练习")
+    tap("topic.module.资料分析")
+    tap("地区")
+    tap("广西")
+    tap("年份")
+    tap("2026")
+    tap("year.done")
+    tap("topic.sub.增长")
+    XCTAssertTrue(button("10 题").isSelected)
+    tap("全部考点")
+    tap("2 篇")
+    tap("开始练习")
+    XCTAssertTrue(button("答题卡，第 1 题，共 12 题").waitForExistence(timeout: 12), app.debugDescription)
+    XCTAssertTrue(app.staticTexts["本篇第 1 题，共 6 题"].exists)
+    tap("下一题")
+    XCTAssertTrue(app.staticTexts["本篇第 2 题，共 6 题"].waitForExistence(timeout: 8))
     leave()
   }
 
@@ -588,6 +707,7 @@ import XCTest
     tap("浙江")
     tap("年份")
     tap("2017")
+    tap("year.done")
     let available = app.staticTexts["topic.available"].firstMatch
     let expected = NSPredicate(format: "label == %@", "可选 41 道题，随机抽取")
     XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expected, object: available)],
@@ -631,7 +751,11 @@ import XCTest
     tap("学习记录")
     let saved = try await recent()
     let id = try XCTUnwrap(saved.first { !previousIDs.contains($0.id) }?.id)
-    tap("history.resume." + id)
+    let submittedRow = button("history.resume." + id)
+    XCTAssertTrue(submittedRow.waitForExistence(timeout: 8))
+    XCTAssertTrue(submittedRow.label.contains("已交卷") && submittedRow.label.contains("查看复盘"), submittedRow.label)
+    shot("history-groups")
+    submittedRow.tap()
     XCTAssertTrue(title.waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["未作答 4 题"].exists)
   }

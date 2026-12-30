@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Coverage, TimingPicker } from '../../sites/shangan/web/src/Library'
 import { Search } from '../../sites/shangan/web/src/Icons'
+import { YearSelect } from '../../sites/shangan/web/src/YearSelect'
 import {
-  byYear,
   Choices,
+  yearMatcher,
   regions,
   Select,
   short,
@@ -144,12 +145,19 @@ export function PaperLibrary({
   const [coverage, setCoverage] = useState(false)
   const [limit, setLimit] = useState(16)
   useEffect(() => setLimit(16), [region, year, query, subject])
-  const matches = papers.filter(
+  const scope = papers.filter(
     (p) =>
       (!region || p.region === region) &&
       (!subject || p.subject === subject) &&
-      (!year || String(p.year) === year) &&
-      (!mock || p.count === p.originalCount) &&
+      (!mock || p.count === p.originalCount),
+  )
+  const inYear = yearMatcher(
+    year,
+    scope.reduce((max, p) => Math.max(max, p.year), 0),
+  )
+  const matches = scope.filter(
+    (p) =>
+      inYear(p.year) &&
       (!query || [p.title, short(p.title), p.region + p.subject].some((s) => s.includes(query.trim()))),
   )
   return (
@@ -176,7 +184,7 @@ export function PaperLibrary({
         </label>
         <div className={region.length > 2 ? 'paper-menus long-region' : 'paper-menus'}>
           <Select label="地区" options={regions(papers)} all="全国" value={region} onChange={setRegion} />
-          <Select label="年份" options={byYear(papers)} all="全部年份" value={year} onChange={setYear} />
+          <YearSelect papers={papers} value={year} onChange={setYear} />
           <Select
             label="科目"
             options={['行测', '申论', '职测', '综应']}

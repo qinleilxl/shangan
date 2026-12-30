@@ -1,0 +1,190 @@
+.exam.page.reading-exam {
+  display: flex;
+  flex-direction: column;
+  width: min(1540px, 96%);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 530px;
+  padding: 14px 0 18px;
+}
+.reading-exam .exam-head {
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border-radius: 10px;
+}
+.exam.reading-exam .desk {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 244px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+.exam.reading-exam .answer-card {
+  position: static;
+  max-height: 100%;
+  overflow: auto;
+  padding: 17px;
+}
+.exam.reading-exam .question {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding: 14px 22px 18px;
+}
+.reading-exam .origin {
+  margin: 5px 0 10px;
+  padding-bottom: 9px;
+}
+.reading-exam .session-sync {
+  margin-top: 2px;
+}
+.reading-exam .exam-foot {
+  padding-top: 12px;
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+}
+.exam.reading-exam .exam-foot,
+.exam.reading-exam .exam-head,
+.reading-exam .ink-toolbar {
+  flex-shrink: 0;
+}
+.reading-split {
+  flex: 1;
+  min-height: 260px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 26px);
+  margin-bottom: 14px;
+}
+.reading-split .material {
+  display: flex;
+  flex-direction: column;
+  background: #f3f6f7;
+  border-color: #d8e1e2;
+  min-width: 0;
+  padding: 0;
+}
+.reading-split .material .between {
+  margin: 0 16px;
+  padding: 10px 0;
+  color: #325689;
+  border-bottom: 1px solid #d8e1e2;
+}
+.reading-split .material small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.reading-split .reading-scroll,
+.reading-split .question-scroll {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a7b6c2 transparent;
+  padding: 4px 7px 8px 5px;
+}
+.reading-split .reading-scroll {
+  padding: 10px 16px 16px;
+}
+.reading-split .question-scroll {
+  /* The inner scroll container owns gesture arbitration in split view. */
+  touch-action: pan-y pinch-zoom;
+}
+.reading-split .material .ink-material-scroll,
+.reading-split .material .rich {
+  overflow: visible;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+}
+.reading-split .material .rich img[alt='试题配图'] {
+  max-height: none;
+}
+.reading-split .question-scroll .stem,
+.reading-split .ink-zone[data-ink-area='stem'] {
+  margin-top: 0;
+}
+.reading-split .options button,
+.reading-split .options .rich {
+  min-width: 0;
+}
+@media (max-width: 1199px) {
+  .exam.reading-exam .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .exam.reading-exam .answer-card {
+    display: none;
+  }
+  .exam.reading-exam .mobile-grid,
+  .exam.reading-exam .mobile-submit {
+    display: flex;
+  }
+  .exam.reading-exam .mobile-submit {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 859px) {
+  .reading-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 45fr) minmax(0, 55fr);
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .exam.reading-exam .question {
+    padding: 10px 12px;
+  }
+  .reading-split .material .between {
+    padding: 5px 0;
+    margin: 0 10px;
+  }
+  .reading-split .reading-scroll {
+    padding: 6px 10px 10px;
+  }
+  .reading-exam .exam-foot {
+    padding-top: 8px;
+  }
+  .exam.page.reading-exam {
+    padding: 6px 0 10px;
+  }
+  .reading-exam .exam-head {
+    margin-bottom: 6px;
+    flex-wrap: nowrap;
+    gap: 7px;
+  }
+  .reading-exam .exam-head h1 {
+    order: 0;
+    width: auto;
+    font-size: 15px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .reading-exam .time {
+    white-space: nowrap;
+    font-size: 15px;
+  }
+  .reading-exam .origin {
+    line-height: 1.4;
+    padding-bottom: 4px;
+    margin: 3px 0 8px;
+  }
+}
+@media (max-height: 680px) {
+  .exam.page.reading-exam:has(.ink-toolbar.expanded) {
+    min-height: 680px;
+  }
+  .reading-exam .ink-toolbar:not(.expanded) button {
+    min-height: 36px;
+  }
+  .reading-exam .time svg {
+    display: none;
+  }
+  .reading-split .options {
+    gap: 8px;
+  }
+  .reading-split .options button {
+    padding-block: 8px;
+  }
+}

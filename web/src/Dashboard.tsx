@@ -266,6 +266,10 @@ export function History({ ctx }: { ctx: Context }) {
     const top = history.state?.readerScroll
     if (typeof top === 'number') window.scrollTo({ top, behavior: 'instant' })
   }, [])
+  const groups = [
+    { label: '未交卷', submitted: false, rows: home.recent.filter((r) => r.ended == null) },
+    { label: '已交卷', submitted: true, rows: home.recent.filter((r) => r.ended != null) },
+  ]
   function resume(record: Recent) {
     if (record.mode === 'method' && record.method && !record.minutes) {
       methodNavigate(methodHash(record.method, record.id))
@@ -306,43 +310,47 @@ export function History({ ctx }: { ctx: Context }) {
         ))}
       </div>
       <section className="panel history">
-        <h2>最近练习</h2>
         {home.recent.length ? (
-          home.recent.map((r) => (
-            <div className="history-entry" key={r.id}>
-              <button className="row" onClick={() => resume(r)}>
-                {r.ended ? (
-                  <CircleCheckBig size={21} />
-                ) : r.minutes ? (
-                  <Timer size={21} />
-                ) : (
-                  <Clock3 size={21} />
-                )}
-                <span>
-                  <strong>{short(r.title)}</strong>
-                  <small>
-                    {new Date(r.started).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}　已答{' '}
-                    {r.answered}/{r.count} 题
-                    {!r.ended && r.minutes > 0 && <TimeStatus run={r} serverNow={home.serverNow} />}
-                  </small>
-                </span>
-                <span className="link">
-                  {r.ended ? (r.essay ? '查看作答' : r.correct + '/' + r.objective + ' 正确') : '继续答题'}
-                  <ChevronRight size={16} />
-                </span>
-              </button>
-              {!r.ended && r.minutes > 0 && (
-                <button
-                  className="plain abandon"
-                  onClick={() => {
-                    setError('')
-                    setDiscard(r)
-                  }}
-                >
-                  放弃本次
-                </button>
-              )}
-            </div>
+          groups.map(({ label, submitted, rows }) => rows.length > 0 && (
+            <section key={label} className={'history-group ' + (submitted ? 'submitted' : 'pending')}>
+              <h2>{label}<span>{format(rows.length)} 份</span></h2>
+              {rows.map((r) => (
+                <div className="history-entry" key={r.id}>
+                  <button className="row" onClick={() => resume(r)}>
+                    <span className="history-status">
+                      {submitted ? <CircleCheckBig size={16} /> : r.minutes ? <Timer size={16} /> : <Clock3 size={16} />}
+                      {label}
+                    </span>
+                    <span className="history-details">
+                      <strong>{short(r.title)}</strong>
+                      <small>
+                        <span>{new Date(r.started).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 开始</span>
+                        <span>
+                          已答 {r.answered}/{r.count} 题
+                          {submitted && !r.essay && ' · ' + r.correct + '/' + r.objective + ' 正确'}
+                        </span>
+                        {!submitted && r.minutes > 0 && <TimeStatus run={r} serverNow={home.serverNow} />}
+                      </small>
+                    </span>
+                    <span className="link">
+                      {submitted ? (r.essay ? '查看作答' : '查看复盘') : '继续答题'}
+                      <ChevronRight size={16} />
+                    </span>
+                  </button>
+                  {!submitted && r.minutes > 0 && (
+                    <button
+                      className="plain abandon"
+                      onClick={() => {
+                        setError('')
+                        setDiscard(r)
+                      }}
+                    >
+                      放弃本次
+                    </button>
+                  )}
+                </div>
+              ))}
+            </section>
           ))
         ) : (
           <div className="empty">

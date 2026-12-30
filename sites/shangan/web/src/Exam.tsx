@@ -33,6 +33,8 @@ import {
 
 import { Guide } from './Guide'
 import { useExamClock } from './useExamClock'
+import { useReading } from './useReading'
+import { QuestionBody } from './QuestionBody'
 import { useQuestionSwipe } from './useQuestionSwipe'
 
 type Props = {
@@ -71,6 +73,7 @@ export function Exam({ cloud, initial, stars, exit, start, onStar }: Props) {
   const submitting = useRef(false)
   const q = s.questions[pos],
     answer = answers[q.id] || ''
+  const reading = useReading(s.questions, pos)
   const total = s.questions.length,
     timed = s.minutes > 0
   const locked = q.answer !== undefined || !!s.ended
@@ -408,7 +411,7 @@ export function Exam({ cloud, initial, stars, exit, start, onStar }: Props) {
   const activity = operation || (destination !== null ? '正在读取第 ' + (destination + 1) + ' 题…' :
     !clock.ready && !clock.error && !clock.expired ? '正在加载试题并同步计时…' : '')
   return (
-    <main className="exam page">
+    <main className={reading.split ? "exam page reading-exam" : "exam page"}>
       <div className="exam-head">
         <button className="plain" onClick={() => (s.ended ? setReport(true) : setDialog('exit'))}>
           <ChevronLeft size={19} />
@@ -480,79 +483,75 @@ export function Exam({ cloud, initial, stars, exit, start, onStar }: Props) {
             {q.title} · 第 {q.originalNum} 题
             {s.mode === 'topic' && q.skill && ' · ' + q.topic + ' · ' + q.skill}
           </p>
-          {q.material && (
-            <details className="material" open key={q.id}>
-              <summary>阅读材料</summary>
-              <Rich text={q.material} />
-            </details>
-          )}
-          <Rich cls="stem" text={q.stem} />
-          {q.kind === 'essay' ? (
-            <label className="essay">
-              我的作答
-              <textarea
-                value={answer}
-                maxLength={10000}
-                disabled={locked || left === 0 || moving}
-                onChange={(e) => choose(e.target.value)}
-                placeholder="在这里输入你的答案…"
-              />
-              <small>已写 {answer.trim().length} 字</small>
-            </label>
-          ) : (
-            <div className="options">
-              {q.options.map((o, i) => {
-                const v = String.fromCharCode(65 + i),
-                  selected = answer.includes(v)
-                const yes = locked && q.answer?.includes(v)
-                const no = locked && !yes && selected
-                return (
-                  <button
-                    key={v}
-                    disabled={locked || working || left === 0 || moving}
-                    aria-pressed={selected}
-                    className={yes ? 'right' : no ? 'incorrect' : selected ? 'selected' : ''}
-                    onClick={() =>
-                      choose(
-                        q.kind === 'multi'
-                          ? selected
-                            ? answer.replace(v, '')
-                            : [...answer, v].sort().join('')
-                          : v,
-                      )
-                    }
-                  >
-                    <b>{v}</b>
-                    <Rich text={o} />
-                    {yes ? <Check size={20} /> : no ? <X size={20} /> : null}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {locked && (
-            <div className="analysis">
-              <h3>
-                {q.kind === 'essay'
-                  ? '作答复盘'
-                  : !answer
-                    ? '未作答'
-                    : q.answer === answer
-                      ? '回答正确'
-                      : '回答错误'}
-              </h3>
-              {q.kind !== 'essay' ? (
-                <p>
-                  参考答案 <strong>{q.answer}</strong>　你的答案 <b>{answer || '未答'}</b>
-                </p>
-              ) : (
-                q.answer && <Rich text={q.answer} focus={q.focus?.reference} />
-              )}
-              <div className="muted">{[q.topic, q.skill || q.subtopic].filter(Boolean).join(' · ')}</div>
-              {q.guide && <Guide key={q.id} guide={q.guide} choice={answer} />}
-              {q.analysis ? <Rich text={q.analysis} focus={q.focus?.analysis} /> : <StationeryState compact>该题暂无参考解析。</StationeryState>}
-            </div>
-          )}
+          <QuestionBody reading={reading} passage={<Rich text={q.material} />}>
+            <Rich cls="stem" text={q.stem} />
+            {q.kind === 'essay' ? (
+              <label className="essay">
+                我的作答
+                <textarea
+                  value={answer}
+                  maxLength={10000}
+                  disabled={locked || left === 0 || moving}
+                  onChange={(e) => choose(e.target.value)}
+                  placeholder="在这里输入你的答案…"
+                />
+                <small>已写 {answer.trim().length} 字</small>
+              </label>
+            ) : (
+              <div className="options">
+                {q.options.map((o, i) => {
+                  const v = String.fromCharCode(65 + i),
+                    selected = answer.includes(v)
+                  const yes = locked && q.answer?.includes(v)
+                  const no = locked && !yes && selected
+                  return (
+                    <button
+                      key={v}
+                      disabled={locked || working || left === 0 || moving}
+                      aria-pressed={selected}
+                      className={yes ? 'right' : no ? 'incorrect' : selected ? 'selected' : ''}
+                      onClick={() =>
+                        choose(
+                          q.kind === 'multi'
+                            ? selected
+                              ? answer.replace(v, '')
+                              : [...answer, v].sort().join('')
+                            : v,
+                        )
+                      }
+                    >
+                      <b>{v}</b>
+                      <Rich text={o} />
+                      {yes ? <Check size={20} /> : no ? <X size={20} /> : null}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            {locked && (
+              <div className="analysis">
+                <h3>
+                  {q.kind === 'essay'
+                    ? '作答复盘'
+                    : !answer
+                      ? '未作答'
+                      : q.answer === answer
+                        ? '回答正确'
+                        : '回答错误'}
+                </h3>
+                {q.kind !== 'essay' ? (
+                  <p>
+                    参考答案 <strong>{q.answer}</strong>　你的答案 <b>{answer || '未答'}</b>
+                  </p>
+                ) : (
+                  q.answer && <Rich text={q.answer} focus={q.focus?.reference} />
+                )}
+                <div className="muted">{[q.topic, q.skill || q.subtopic].filter(Boolean).join(' · ')}</div>
+                {q.guide && <Guide key={q.id} guide={q.guide} choice={answer} />}
+                {q.analysis ? <Rich text={q.analysis} focus={q.focus?.analysis} /> : <StationeryState compact>该题暂无参考解析。</StationeryState>}
+              </div>
+            )}
+          </QuestionBody>
           <div className="exam-foot">
             <button className="outline" disabled={pos === 0 || working || moving} onClick={() => jump(pos - 1)}>
               <ChevronLeft size={16} />

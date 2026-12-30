@@ -82,9 +82,18 @@ export class Answers {
           base: this.base[q.id] || '',
           ...next,
         })
-        if (result.ended) {
-          this.replace(await this.latest())
-          return
+        // The final lock in method practice also grades the run, even when
+        // /api/update only returns the question. Keep any navigation during sync.
+        const method = s.mode === 'method' && !s.minutes
+        const lastLock =
+          method && next.lock && s.questions.every((item) => item.id === q.id || item.answer !== undefined)
+        if (result.ended || lastLock) {
+          const latest = await this.latest()
+          if (latest.ended) {
+            if (method) latest.pos = this.session.pos
+            this.replace(latest)
+            return
+          }
         }
         if (next.choice !== undefined) this.base[q.id] = next.choice
         if (result.question) this.reveal(result.question)

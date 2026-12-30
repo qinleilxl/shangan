@@ -18,11 +18,12 @@ from simulator_compat import ui_test_target, use_ipados16_fallbacks
 
 root = Path(__file__).resolve().parents[1]
 topics = sys.argv[2:] == ["--topics"]
+methods = sys.argv[2:] == ["--methods"]
 guest = sys.argv[2:] == ["--guest"]
 offline = sys.argv[2:] in (["--offline"], ["--pack"])
 pack = sys.argv[2:] == ["--pack"]
-if len(sys.argv) != 2 and not (guest or offline or topics):
-    sys.exit("usage: python3 iPad/tools/test-clock-ui.py <iPad simulator UDID> [--guest|--offline|--pack|--topics]")
+if len(sys.argv) != 2 and not (guest or offline or topics or methods):
+    sys.exit("usage: python3 iPad/tools/test-clock-ui.py <iPad simulator UDID> [--guest|--offline|--pack|--topics|--methods]")
 simulator = sys.argv[1]
 work = Path(tempfile.mkdtemp(prefix="shangan-clock-ui-", dir="/private/tmp"))
 print(f"Isolated test output {work}", flush=True)
@@ -123,15 +124,19 @@ if pack:
     code = picker.read_text()
     code = code.replace("importing = true", 'accept(.success(Bundle.main.url(forResource: "Shangan", withExtension: "bank")!))')
     picker.write_text(code.replace("          site.start()", "          pen.finger = true\n          site.start()"))
-    # Expose the live notebook size only in this disposable test build. Undo
-    # history intentionally starts empty after relaunch, even on a saved page.
-    workspace = appsrc / "Workspace.swift"
-    workspace.write_text(workspace.read_text().replace(
-        '.accessibilityIdentifier("ink.undo")',
-        '.accessibilityIdentifier("ink.undo").accessibilityValue(Text(String(notes.strokes.count)))'))
 elif not offline and not guest:
     # Other test suites intentionally exercise the online library.
     site.write_text(site.read_text().replace('if online || hasBank { connect() }', 'if !hasBank { useOnline() }'))
+    entry = appsrc / "App.swift"
+    entry.write_text(entry.read_text().replace("          site.start()",
+        '          pen.finger = ProcessInfo.processInfo.environment["METHOD_INK"] == "1"\n          site.start()'))
+
+# Expose the live notebook size only in this disposable test build. Undo
+# history intentionally starts empty after relaunch, even on a saved page.
+workspace = appsrc / "Workspace.swift"
+workspace.write_text(workspace.read_text().replace(
+    '.accessibilityIdentifier("ink.undo")',
+    '.accessibilityIdentifier("ink.undo").accessibilityValue(Text(String(notes.strokes.count)))'))
 
 ref = add("file", "PBXFileReference", lastKnownFileType="sourcecode.swift",
           path="ClockUI.swift", sourceTree="<group>")
@@ -190,6 +195,10 @@ cmd = [
 if topics:
     for case in ("testSelectedTopicQuestions", "testTopicDeduplicatedCount", "testSubskillPractice"):
         cmd.append("-only-testing:ClockUI/ClockUI/" + case)
+elif methods:
+    for case in ("testPracticeMethods", "testNumberedMethodSearch", "testMethodSidebarDoesNotReopenPractice",
+                 "testTopicReportRoundTrip"):
+        cmd.append("-only-testing:ClockUI/ClockUI/" + case)
 elif pack:
     cmd.append("-only-testing:ClockUI/ClockUI/testImportAndRefresh")
 elif offline:
@@ -215,6 +224,6 @@ finally:
     worker.terminate()
     worker.wait()
 for line in (work / "xcode.log").read_text().splitlines():
-    if "GUEST " in line or "CLOCK " in line or "error:" in line or "** TEST" in line:
+    if "GUEST " in line or "CLOCK " in line or "METHOD " in line or "error:" in line or "** TEST" in line:
         print(line[:320])
 sys.exit(run.returncode)

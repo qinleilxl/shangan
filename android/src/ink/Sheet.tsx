@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { setPaper } from '../bridge'
+import { Rich } from '../../../sites/shangan/web/src/shared'
 import { useQuestionSwipe } from '../../../sites/shangan/web/src/useQuestionSwipe'
 import { adjust, fit, type Shape } from './shapes'
 import { Line, Trace } from './Line'
@@ -19,9 +20,17 @@ import {
 } from './model'
 import type { Notebook } from './notebook'
 
-type Draft = { points: Point[]; eraser: boolean; brush: Brush; pivot?: Point; remaining?: Stroke[] }
+type Draft = {
+  material: boolean
+  points: Point[]
+  eraser: boolean
+  brush: Brush
+  pivot?: Point
+  remaining?: Stroke[]
+}
 type Props = {
   book: Notebook
+  reading?: { key: string; material: string; current: number; total: number }
   settings: Prefs
   blocked: boolean
   children: ReactNode
@@ -31,9 +40,13 @@ type Props = {
   onSwipe: (index: number) => void
 }
 
-function geometry(page: HTMLElement) {
+function geometry(page: HTMLElement): Layout {
   const box = page.getBoundingClientRect()
-  const layout: Layout = { page: { x: 0, y: 0, w: box.width, h: box.height } }
+  const bounds = { x: 0, y: 0, w: box.width, h: box.height }
+  // The two panes share one notebook but never each other's coordinates.
+  // Omitting "page" here also keeps the eraser off the answer sheet.
+  if (page.dataset.area === 'material') return { material: bounds }
+  const layout: Layout = { page: bounds }
   page.querySelectorAll<HTMLElement>('[data-area]').forEach((node) => {
     const rect = node.getBoundingClientRect()
     if (rect.height && rect.width)
@@ -60,14 +73,14 @@ function ruler(ps: Point[]) {
 }
 
 function capture(
-  page: HTMLElement,
+  root: HTMLElement,
   book: Notebook,
   p: Prefs,
   draw: (d?: Draft) => void,
   afterErase: () => void,
 ) {
-  const viewport = page.parentElement!,
-    token = crypto.randomUUID()
+  const token = crypto.randomUUID()
+  let viewport: HTMLElement | undefined
   let current: Point[] = [],
     shape: Shape | undefined,
     active = '',
@@ -87,13 +100,18 @@ function capture(
   const fingers = new Map<number, Point>()
   const straight = p.previous === 'marker' && p.straight
   function bounds() {
-    const rect = viewport.getBoundingClientRect()
+    const rect = root.getBoundingClientRect()
     setPaper(
-      p.enabled ? token + ' ' + rect.top * devicePixelRatio + ' ' + rect.bottom * devicePixelRatio : 'off',
+      token +
+        ' ' +
+        rect.top * devicePixelRatio +
+        ' ' +
+        rect.bottom * devicePixelRatio +
+        (p.enabled ? '' : ' browse'),
     )
   }
   const resize = new ResizeObserver(bounds)
-  resize.observe(viewport)
+  resize.observe(root)
   bounds()
   function stop() {
     clearTimeout(hold)
@@ -102,21 +120,28 @@ function capture(
     active = ''
     shape = undefined
     current = []
-    viewport.classList.remove('writing')
+    viewport?.classList.remove('writing')
+    viewport = undefined
     draw()
+  }
+  function cancel() {
+    fingers.clear()
+    chord = lastCount = 0
+    stop()
   }
   function preview(): Draft {
     const tip = current.at(-1)!
     let points = current
     const b = brush(p)
     if (!eraser && (shape || straight)) {
-      points = shape ? ruler(adjust(shape, tip, layout.page)) : [current[0], tip]
+      points = shape ? ruler(adjust(shape, tip, layout.page ?? layout.material)) : [current[0], tip]
       if (p.previous === 'pen') {
         b.tip = 0
         b.sensitivity = 0
       }
     }
     return {
+      material: !layout.page,
       points,
       eraser,
       brush: b,
@@ -131,8 +156,9 @@ function capture(
         if (active && current.length) draw(preview())
       })
   }
-  function start(id: string, rubber: boolean, time: number) {
+  function start(page: HTMLElement, id: string, rubber: boolean, time: number) {
     stop()
+    viewport = page.parentElement!
     layout = geometry(page)
     const box = page.getBoundingClientRect()
     originX = box.left
@@ -144,9 +170,10 @@ function capture(
   }
   function append(x: number, y: number, pressure: number, time: number) {
     if (!active || ![x, y, pressure].every(Number.isFinite)) return
+    const surface = layout.page ?? layout.material
     const point: Point = [
-      Math.max(0, Math.min(layout.page.w, x - originX)),
-      Math.max(0, Math.min(layout.page.h, y - originY)),
+      Math.max(0, Math.min(surface.w, x - originX)),
+      Math.max(0, Math.min(surface.h, y - originY)),
       pressure,
     ]
     const prev = current.at(-1)
@@ -177,14 +204,27 @@ function capture(
   function native(event: Event) {
     const [id, phase, tool, ...samples] = (event as CustomEvent<string>).detail.split(' ')
     if (id !== token) return
+    if (phase === 'multi') {
+      cancel()
+      skipClick = performance.now() + 350
+      return
+    }
+    if (phase === 'undo' || phase === 'redo') {
+      book[phase]()
+      return
+    }
     if (phase === 'cancel') {
       stop()
       return
     }
     if (phase === 'down') {
       fingers.clear()
-      chord = 0
-      start('native', tool === 'rubber' || (tool === 'side' && p.sideButton), Number(samples[3]))
+      chord = lastCount = 0
+      const page = document
+        .elementFromPoint(+samples[0] / devicePixelRatio, +samples[1] / devicePixelRatio)
+        ?.closest<HTMLElement>('.sheet')
+      if (!page || !root.contains(page)) return
+      start(page, 'native', tool === 'rubber' || (tool === 'side' && p.sideButton), Number(samples[3]))
     }
     if (active !== 'native') return
     for (let j = 0; j < samples.length; j += 4) {
@@ -206,6 +246,9 @@ function capture(
     }
     if (e.type === 'pointerdown') {
       if ((e.target as HTMLElement).closest('textarea,input')) return
+      const page = (e.target as Element).closest<HTMLElement>('.sheet')
+      // Count contacts across both panes and the divider, even when only
+      // some fingers land on writable content.
       if (!pen) {
         if (active.startsWith('pen')) {
           e.preventDefault()
@@ -225,13 +268,14 @@ function capture(
           return
         }
       }
-      if (!p.enabled || (!pen && !p.finger)) return
+      if (!page || !p.enabled || (!pen && !p.finger)) return
       if (pen) {
         fingers.clear()
-        chord = 0
+        chord = lastCount = 0
       }
       page.setPointerCapture(e.pointerId)
       start(
+        page,
         pen ? 'pen' + id : id,
         pen && (e.button === 5 || !!(e.buttons & 32) || (p.sideButton && !!(e.buttons & 2))),
         e.timeStamp,
@@ -239,11 +283,15 @@ function capture(
     }
     const finger = fingers.get(e.pointerId)
     if (finger) {
-      if (distance(finger, [e.clientX, e.clientY, 0]) > 15 || e.type === 'pointercancel') moved = true
+      if (distance(finger, [e.clientX, e.clientY, 0]) > 22 || e.type === 'pointercancel') moved = true
       if (e.type === 'pointerup' || e.type === 'pointercancel') {
         fingers.delete(e.pointerId)
-        if (!fingers.size && chord >= 2 && !moved && e.timeStamp - touchTime < 350) {
-          if (chord === lastCount && e.timeStamp - lastTap < 450) {
+        if (!fingers.size) {
+          // Measure the idle gap between taps. Releasing three fingers in
+          // sequence shouldn't consume the time allotted to start tap two.
+          if (moved || chord < 2 || chord > 3 || e.timeStamp - touchTime > 450) {
+            lastCount = 0
+          } else if (chord === lastCount && touchTime - lastTap <= 450) {
             if (chord === 2) book.undo()
             if (chord === 3) book.redo()
             lastCount = 0
@@ -266,6 +314,11 @@ function capture(
       append(pt.clientX, pt.clientY, pen ? pt.pressure || 0.5 : 0.5, pt.timeStamp)
     if (e.type === 'pointerup') end()
   }
+  // On Android a multi-touch pan/pinch can cancel all pending pointerups.
+  // Keep single-finger scrolling native and claim only a multi-finger tap.
+  const multiTouch = (e: TouchEvent) => {
+    if (e.touches.length > 1 && e.cancelable) e.preventDefault()
+  }
   const prevent = (e: Event) => {
     e.preventDefault()
     e.stopPropagation()
@@ -280,34 +333,76 @@ function capture(
       prevent(e)
   }
   const types = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const
-  types.forEach((type) => page.addEventListener(type, pointer, true))
-  page.addEventListener('click', click, true)
-  page.addEventListener('contextmenu', prevent)
+  types.forEach((type) => root.addEventListener(type, pointer, true))
+  root.addEventListener('touchstart', multiTouch, { capture: true, passive: false })
+  root.addEventListener('click', click, true)
+  root.addEventListener('contextmenu', prevent)
   window.addEventListener('stylus', native)
-  window.addEventListener('pagehide', stop)
-  window.addEventListener('resize', stop)
+  window.addEventListener('pagehide', cancel)
+  window.addEventListener('resize', cancel)
   return () => {
     stop()
     setPaper('off')
     resize.disconnect()
-    types.forEach((type) => page.removeEventListener(type, pointer, true))
-    page.removeEventListener('click', click, true)
-    page.removeEventListener('contextmenu', prevent)
+    types.forEach((type) => root.removeEventListener(type, pointer, true))
+    root.removeEventListener('touchstart', multiTouch, true)
+    root.removeEventListener('click', click, true)
+    root.removeEventListener('contextmenu', prevent)
     window.removeEventListener('stylus', native)
-    window.removeEventListener('pagehide', stop)
-    window.removeEventListener('resize', stop)
+    window.removeEventListener('pagehide', cancel)
+    window.removeEventListener('resize', cancel)
   }
 }
 
-export function Sheet({ book, settings: p, blocked, afterErase, position, count, onSwipe, children }: Props) {
+export function Sheet({
+  book,
+  reading,
+  settings: p,
+  blocked,
+  afterErase,
+  position,
+  count,
+  onSwipe,
+  children,
+}: Props) {
   const ref = useQuestionSwipe<HTMLDivElement>(
     position,
     count,
     !blocked && book.ready && !book.conflict && !(p.enabled && p.finger),
     onSwipe,
   )
-  const [layout, setLayout] = useState<Layout>({})
   const [draft, draw] = useState<Draft>()
+  useLayoutEffect(() => {
+    if (!blocked && book.ready && !book.conflict) return capture(ref.current!, book, p, draw, afterErase)
+  }, [book, p, blocked, book.ready, book.conflict, afterErase])
+  return (
+    <div ref={ref} className={reading ? 'sheet-panes split' : 'sheet-panes'}>
+      {reading && (
+        <Pane book={book} settings={p} split reading={reading} draft={draft?.material ? draft : undefined}>
+          <Rich text={reading.material} />
+        </Pane>
+      )}
+      <Pane
+        key={position}
+        book={book}
+        settings={p}
+        split={!!reading}
+        draft={draft?.material ? undefined : draft}
+      >
+        {children}
+      </Pane>
+    </div>
+  )
+}
+
+type PaneProps = Pick<Props, 'book' | 'reading' | 'settings' | 'children'> & {
+  split: boolean
+  draft?: Draft
+}
+function Pane({ book, settings: p, reading, draft, children, split }: PaneProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [layout, setLayout] = useState<Layout>({})
+  const material = reading?.material
   const lines = draft?.remaining ?? book.strokes
   useLayoutEffect(() => {
     const page = ref.current!
@@ -319,10 +414,7 @@ export function Sheet({ book, settings: p, blocked, afterErase, position, count,
     page.querySelectorAll('[data-area],.question').forEach((node) => observer.observe(node))
     measure()
     return () => observer.disconnect()
-  }, [book])
-  useLayoutEffect(() => {
-    if (!blocked && book.ready && !book.conflict) return capture(ref.current!, book, p, draw, afterErase)
-  }, [book, p, blocked, book.ready, book.conflict, afterErase])
+  }, [reading?.key, split])
   const layers = useMemo(() => {
     const layer = (below: boolean) =>
       lines
@@ -354,30 +446,43 @@ export function Sheet({ book, settings: p, blocked, afterErase, position, count,
       if (line.aspect) for (const point of line.points) max = Math.max(max, point[1] * line.aspect)
     return max
   }, [book.strokes])
-  const { column, wide, stem, body } = questionLayout(window.innerWidth, window.innerHeight, p.questionFormat)
+  const width = (layout.page ?? layout.material)?.w || window.innerWidth
+  const { column, wide, stem, body } = questionLayout(width, window.innerHeight, p.questionFormat)
+  const sideScratch = wide && !split
   const metrics = {
-    '--column': column,
+    '--column': split ? '100%' : column,
     '--stem-size': stem + 'px',
     '--body-size': body + 'px',
     '--section-gap': Math.max(15, body - 2) + 'px',
     '--option-gap': Math.round(body * 0.66) + 'px',
-    '--tail': wide ? '100px' : '320px',
-    minHeight: 'max(calc(100% + var(--tail)), calc(' + 100 * extent + 'vw + 80px))',
+    '--tail': sideScratch ? '100px' : '320px',
+    minHeight: material ? undefined : 'max(calc(100% + var(--tail)), ' + (width * extent + 80) + 'px)',
   } as CSSProperties
   return (
     <div
       className="scroll-sheet"
+      role={split ? 'region' : undefined}
+      aria-label={split ? (material ? '阅读材料' : '题目与作答') : undefined}
       style={{ touchAction: 'pan-y pinch-zoom', backgroundColor: paperColors[p.paperColor] }}
     >
+      {reading && (
+        <h3 className="reading-progress">
+          阅读材料
+          <small>
+            本篇第 {reading.current} / {reading.total} 题
+          </small>
+        </h3>
+      )}
       <div
         ref={ref}
         className={'sheet' + (p.enabled && p.finger ? ' finger' : '')}
+        data-area={material ? 'material' : undefined}
         data-paper={p.paper}
         style={metrics}
       >
         {ink(true)}
         {children}
-        <div className={wide ? 'scratch' : 'scratch below'} data-area="paper" />
+        {!material && <div className={sideScratch ? 'scratch' : 'scratch below'} data-area="paper" />}
         {ink(false)}
       </div>
     </div>

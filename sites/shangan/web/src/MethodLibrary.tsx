@@ -38,7 +38,11 @@ export function createMethodCache() {
   }
 }
 
-export function MethodLibrary({ params, cache }: { params: URLSearchParams; cache: ReturnType<typeof createMethodCache> }) {
+export function MethodLibrary({ params, cache, inlinePractice = true }: {
+  params: URLSearchParams
+  cache: ReturnType<typeof createMethodCache>
+  inlinePractice?: boolean
+}) {
   const [catalogue, setLessons] = useState(cache.current)
   const lessons = catalogue ?? []
   const active = lessons.find(item => item.id === params.get('lesson'))
@@ -199,7 +203,7 @@ export function MethodLibrary({ params, cache }: { params: URLSearchParams; cach
       {hasMore && <div className="method-page-end" ref={pageEnd} aria-hidden="true" />}
     </section>
       {active && (
-        <MethodDetail key={active.id} lesson={active} runId={runId} section={section} />
+        <MethodDetail key={active.id} lesson={active} runId={inlinePractice ? runId : null} section={section} />
       )}
     </>
   )

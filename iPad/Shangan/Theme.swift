@@ -271,6 +271,28 @@ private struct BookmarkTail: Shape {
   }
 }
 
+struct BookmarkLabel: View {
+  let current: String
+  var textWidth: CGFloat? = nil
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 10) {
+      Text(current).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+        .lineLimit(textWidth == nil ? nil : 1).truncationMode(.tail)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: textWidth, alignment: .leading).clipped()
+      StudyIcon("ink-ChevronDown", size: 17)
+        .foregroundStyle(Color(hex: "#213F44")).frame(width: 22, height: 44)
+        .background(alignment: .top) {
+          BookmarkTail().fill(Color(hex: "#8ABDAA")).frame(width: 22, height: 33)
+        }
+    }.padding(.leading, 12).padding(.trailing, 8).frame(minHeight: 44)
+      .background(Color(day: "#F2F8EE", night: "#213D39"), in: RoundedRectangle(cornerRadius: 8))
+      .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: "#798E85"), lineWidth: 1.4) }
+      .contentShape(Rectangle())
+  }
+}
+
 struct BookmarkMenu<Value: Hashable, Options: View>: View {
   let title: String
   let current: String
@@ -281,18 +303,7 @@ struct BookmarkMenu<Value: Hashable, Options: View>: View {
     Menu {
       Picker(title, selection: $selection) { options() }.pickerStyle(.inline)
     } label: {
-      HStack(alignment: .center, spacing: 10) {
-        Text(current).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
-          .fixedSize(horizontal: false, vertical: true)
-        StudyIcon("ink-ChevronDown", size: 17)
-          .foregroundStyle(Color(hex: "#213F44")).frame(width: 22, height: 44)
-          .background(alignment: .top) {
-            BookmarkTail().fill(Color(hex: "#8ABDAA")).frame(width: 22, height: 33)
-          }
-      }.padding(.leading, 12).padding(.trailing, 8).frame(minHeight: 44)
-        .background(Color(day: "#F2F8EE", night: "#213D39"), in: RoundedRectangle(cornerRadius: 8))
-        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: "#798E85"), lineWidth: 1.4) }
-        .contentShape(Rectangle())
+      BookmarkLabel(current: current)
     }.buttonStyle(.plain).accessibilityLabel(title).accessibilityValue(current)
   }
 }

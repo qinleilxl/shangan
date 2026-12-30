@@ -64,6 +64,7 @@ export type Question = {
   guide?: import('./Guide').GuideData
   kind: 'single' | 'multi' | 'essay'
   material: string
+  materialId?: string
   topic: string
   subtopic: string
   skill?: string
@@ -86,6 +87,7 @@ export type Config = {
   topic?: string
   subtopic?: string
   minutes?: number
+  materialCount?: number
   year?: string
   region?: string
   count?: number
@@ -180,8 +182,7 @@ export const short = (title: string) =>
     .replace('（网友回忆版）', '')
     .replace('网友回忆版', '')
     .replace(/(《.*?》)(试题|题)/, '$1真题')
-export const byYear = (papers: Paper[]) =>
-  [...new Set(papers.map((p) => p.year))].sort((a, b) => b - a).map(String)
+export { byYear, yearMatcher, matchesYear } from '../../sites/shangan/worker/years.mjs'
 export const regions = (papers: Paper[]) =>
   [...new Set(papers.map((p) => p.region))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'zh-CN'))
 function rank(s: string) {

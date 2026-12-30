@@ -65,28 +65,65 @@ private struct AnswerEdit: Codable {
   @Published private(set) var methodCatalogue: [MethodLesson]?
   private var methodsUpdatedAt = Date.distantPast
   private var methodsRequest: Task<[MethodLesson], Error>?
-  @Published var methodResume: Exam?
+  // When resuming from Home, restore the lesson behind the full-screen workspace.
+  @Published var methodToOpen: String?
   @Published var exam: Exam?
+  var methodBackTitle: String? {
+    guard exam?.isMethodPractice == true else { return nil }
+    return route == .history ? "返回学习记录" : "返回解题方法"
+  }
   @Published var inkReview: InkReviewRequest?
   func showInkHistory(_ question: String, attempt: String? = nil) {
     guard !busy, !localPractice else { return }
-    inkReview = InkReviewRequest(question: question, attempt: attempt)
-  }
-  func historyPage(_ question: String, attempt: String?) async throws -> Exam {
-    var params = ["question": question]
-    if let attempt { params["attempt"] = attempt }
-    let path = Service.path(attempt == nil ? "/api/wrong-review" : "/api/ink-history", params)
-    let page: Exam = try await api.request(path, body: nil)
-    guard page.mode == "inkHistory", page.questions.count == 1, page.pos == 0,
-      page.question.id == question, attempt == nil || page.id == attempt,
-      page.reviewAttempts?.contains(where: { $0.id == page.id }) == true else {
-      throw CloudError(status: 0, message: "未找到原答卷，请刷新后重试。")
+    perform("正在读取历史笔迹…") { [self] in
+      if let attempt, let book = notes[attempt + "/" + question], book.hasUnsavedInk {
+        // Finish a pending stroke or clear before checking which versions exist.
+        await book.save()
+        guard !book.hasUnsavedInk else {
+          throw CloudError(status: 409, message: "本题笔迹尚未保存，请先同步后重试。")
+        }
+      }
+      let page = try await historyPage(question, attempt: attempt, allowFallback: true)
+      inkReview = InkReviewRequest(page: page, fromWorkspace: attempt != nil)
     }
+  }
+  func historyPage(_ question: String, attempt: String?, allowFallback: Bool = false) async throws -> Exam {
+    let invalid = CloudError(status: 0, message: "未找到原答卷，请刷新后重试。")
+    func fetch(_ id: String?) async throws -> Exam {
+      var params = ["question": question]
+      if let id { params["attempt"] = id }
+      let path = Service.path(id == nil ? "/api/wrong-review" : "/api/ink-history", params)
+      let page: Exam = try await api.request(path, body: nil)
+      guard page.mode == "inkHistory", page.questions.count == 1, page.pos == 0,
+        page.question.id == question, page.reviewAttempts != nil else { throw invalid }
+      return page
+    }
+    var page = try await fetch(attempt)
+    // Older services listed every graded answer, including blank retries.
+    // Only those services need the extra reads to check the actual drawings.
+    if page.reviewAttempt == nil, let attempts = page.reviewAttempts {
+      guard let current = attempts.first(where: { $0.id == page.id }) else { throw invalid }
+      var versions: [InkAttempt] = []
+      for item in attempts {
+        let path = Service.path("/api/ink", ["id": item.id, "question": question])
+        let ink: InkSnapshot = try await api.request(path, body: nil)
+        if !ink.strokes.isEmpty { versions.append(item) }
+      }
+      let target = attempt == nil ? versions.first(where: { $0.wrong }) ?? current
+        : versions.first(where: { $0.id == attempt }) ?? versions.first
+      guard let target else { throw CloudError(status: 400, message: "这道题还没有保存的笔迹。") }
+      if target.id != page.id { page = try await fetch(target.id) }
+      page.reviewAttempt = target
+      page.reviewAttempts = versions
+    }
+    guard page.reviewAttempt?.id == page.id,
+      attempt == nil || (page.reviewAttempts?.contains(where: { $0.id == page.id }) == true
+        && (allowFallback || page.id == attempt)) else { throw invalid }
     return page
   }
   @Published var route: Route? = .home {
     didSet {
-      if oldValue == .methods, route != .methods, methodResume != nil { methodResume = nil }
+      if oldValue == .methods, route != .methods, methodToOpen != nil { methodToOpen = nil }
     }
   }
   @Published var error: String?
@@ -248,17 +285,13 @@ private struct AnswerEdit: Codable {
     essayText = current.answers[current.question.id] ?? ""
     if !edits.isEmpty { schedule() }
   }
-  func resume(_ id: String, openMethod: ((Exam) -> Void)? = nil) {
+  func resume(_ id: String) {
     perform("正在打开学习记录…") { [self] in
       let next = try await session(id)
-      if next.mode == "method", !next.timed, next.method != nil, try readEdits(for: next).isEmpty {
-        if let openMethod { openMethod(next) }
-        else {
-          methodResume = next
-          route = .methods
-        }
-      } else {
-        present(next)
+      present(next)
+      if exam?.id == id, next.isMethodPractice, route != .history {
+        methodToOpen = next.method
+        route = .methods
       }
     }
   }
@@ -596,15 +629,24 @@ private struct AnswerEdit: Codable {
       do {
         let response: Change = try await api.request("/api/update", body: item.body)
         guard token == generation, var current = exam, current.id == item.id else { return }
-        if response.ended != nil {
-          let ended = try await session(item.id)
-          guard token == generation else { return }
-          present(ended)
-          return
-        }
         if let q = response.question, q.id == item.question {
           current.questions[item.pos] = q
           exam = current
+        }
+        // The final method confirmation grades the attempt but may return only
+        // the explanation. Keep the reader on the selected page until they tap Report.
+        let lastMethodAnswer = current.isMethodPractice && item.lock
+          && current.questions.allSatisfy { $0.answer != nil }
+        if response.ended != nil || lastMethodAnswer {
+          var ended = try await session(item.id)
+          guard token == generation else { return }
+          if ended.finished {
+            let review = current.isMethodPractice
+            if review, let pos = exam?.pos, ended.questions.indices.contains(pos) { ended.pos = pos }
+            present(ended)
+            if review { reporting = false }
+            return
+          }
         }
         edits.removeFirst()
         syncIssue = nil
@@ -775,7 +817,7 @@ private struct AnswerEdit: Codable {
     methodsRequest?.cancel()
     methodsRequest = nil
     methodCatalogue = nil
-    methodResume = nil
+    methodToOpen = nil
   }
 
   func signIn() {

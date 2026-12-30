@@ -13,6 +13,7 @@ import {
   type User,
 } from '../../sites/shangan/web/src/shared'
 import { useExamClock } from '../../sites/shangan/web/src/useExamClock'
+import { useReading } from '../../sites/shangan/web/src/useReading'
 import { Icon, questionFeedback, useBack } from './bridge'
 import { Answers } from './answers'
 import { Notebook, storage } from './ink/notebook'
@@ -93,7 +94,17 @@ function Grid({ s, jump, report }: GridProps) {
     </div>
   )
 }
-function Report({ s, jump, home }: { s: Session; jump: GridProps['jump']; home: () => void }) {
+function Report({
+  s,
+  jump,
+  exit,
+  backLabel,
+}: {
+  s: Session
+  jump: GridProps['jump']
+  exit: () => void
+  backLabel?: string
+}) {
   const objective = s.questions.filter((q) => q.kind !== 'essay')
   const right = (qs: Question[]) => qs.filter((q) => result(q, s) === '答对').length
   const answered = s.questions.filter((q) => s.answers[q.id]?.trim()).length
@@ -154,8 +165,8 @@ function Report({ s, jump, home }: { s: Session; jump: GridProps['jump']; home: 
       <h2>逐题结果</h2>
       <Grid s={s} jump={jump} report />
       <div className="report-actions">
-        <button className="outline" onClick={home}>
-          返回首页
+        <button className="outline" onClick={exit}>
+          {backLabel || '返回首页'}
         </button>
         <button className="primary" onClick={() => jump(0)}>
           查看解析与笔迹
@@ -216,18 +227,20 @@ function SubmitDialog({
   )
 }
 
-type Props = { initial: Session; user: User | null; leave: (home?: boolean) => void }
-export function Workspace({ initial, user, leave }: Props) {
+type Props = { initial: Session; user: User | null; leave: (home?: boolean) => void; backLabel?: string }
+export function Workspace({ initial, user, leave, backLabel }: Props) {
   const [answers] = useState(() => new Answers(initial))
   useSyncExternalStore(answers.subscribe, answers.getVersion)
   const s = answers.session,
     q = s.questions[s.pos],
     choice = s.answers[q.id] || ''
+  const reading = useReading(s.questions, s.pos)
   const [books] = useState(() => new Map<string, Notebook>())
   if (!books.has(q.id)) books.set(q.id, new Notebook(storage(user, s.id, q.id)))
   const book = books.get(q.id)!
   useSyncExternalStore(book.subscribe, book.getVersion)
   const [p, setPrefs] = useState(preferences)
+  const splitMaterial = reading.split && p.questionFormat !== '原版'
   const update = useCallback((patch: Partial<Prefs>) => setPrefs((prev) => ({ ...prev, ...patch })), [])
   useEffect(() => {
     try {
@@ -239,6 +252,7 @@ export function Workspace({ initial, user, leave }: Props) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [report, setReport] = useState(!!s.ended)
+  const methodPractice = s.mode === 'method' && !s.minutes
   const clock = useExamClock(initial, !!s.ended, async (current) => {
     await answers.refresh(current)
     // Let the newly restored question render before decoding its figures.
@@ -281,9 +295,10 @@ export function Workspace({ initial, user, leave }: Props) {
   useEffect(() => {
     if (s.ended) {
       setMenu('')
-      setReport(true)
+      // The last method answer is auto-graded. Keep its explanation visible.
+      if (!methodPractice) setReport(true)
     }
-  }, [s.ended])
+  }, [s.ended, methodPractice])
   const jump = (index: number) => {
     if (answers.conflict) {
       setMenu('sync')
@@ -312,8 +327,10 @@ export function Workspace({ initial, user, leave }: Props) {
     setError('')
     try {
       await saveAll()
-      if (submit) await answers.finish()
-      else {
+      if (submit) {
+        await answers.finish()
+        setReport(true)
+      } else {
         await clock.leave()
         leave(home)
       }
@@ -332,14 +349,14 @@ export function Workspace({ initial, user, leave }: Props) {
     if (answers.conflict) setMenu('sync')
   }, [answers.conflict])
   useBack(() => {
-    if (report || !s.ended) void done()
+    if (methodPractice || report || !s.ended) void done()
     else setReport(true)
     return true
   })
   if (report)
     return (
       <>
-        <Report s={s} jump={jump} home={() => void done(false, true)} />
+        <Report s={s} jump={jump} exit={() => void done(false, true)} backLabel={backLabel} />
         <ActivityStatus message={busy} />
       </>
     )
@@ -361,8 +378,14 @@ export function Workspace({ initial, user, leave }: Props) {
   return (
     <main className="workspace">
       <header className="runbar">
-        <button aria-label="保存并退出" disabled={!!busy} onClick={() => done()}>
+        <button
+          className={backLabel ? 'method-back' : undefined}
+          aria-label={backLabel || '保存并退出'}
+          disabled={!!busy}
+          onClick={() => done()}
+        >
           <Icon name="ChevronLeft" size={18} />
+          {backLabel && <span>{backLabel}</span>}
         </button>
         <div className="run-title">
           <div>
@@ -471,7 +494,7 @@ export function Workspace({ initial, user, leave }: Props) {
       />
       <Sheet
         book={book}
-        key={q.id}
+        reading={splitMaterial ? reading : undefined}
         settings={p}
         afterErase={afterErase}
         blocked={blocked || !!menu}
@@ -482,8 +505,8 @@ export function Workspace({ initial, user, leave }: Props) {
           if (answers.session.pos === index) questionFeedback()
         }}
       >
-        <section className="question">
-          {q.material && (
+        <section key={q.id} className="question">
+          {q.material && !splitMaterial && (
             <details className="reading" open>
               <summary>阅读材料</summary>
               <div data-area="material">

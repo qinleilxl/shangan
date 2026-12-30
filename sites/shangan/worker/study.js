@@ -1,4 +1,4 @@
-import { practiceQuestion, topicPool, topicQuestionKey, topicSubsets, topics, uniqueQuestions } from './topic-pool.mjs'
+import { drawTopic, practiceQuestion, topicPool, topicQuestionKey, topicSubsets, topics, uniqueQuestions } from './topic-pool.mjs'
 import {
   advanceClock,
   checkAbandon,
@@ -200,19 +200,27 @@ export function createStudy(source, state, change, now = Date.now, hasInk = asyn
       title = { wrong: '错题重练', stars: '收藏练习', review: '真题练习' }[mode]
     } else {
       requireThat(['daily', 'topic', 'mock'].includes(mode), '无效的练习方式')
-      let pool = topicPool(source, input)
-      if (daily) {
-        limit = 10
-        const selected = pref('region') || '重庆'
-        const local = pool.filter((q) => paperOf(q).region === selected)
-        const recent = local.filter((q) => paperOf(q).year >= 2022)
-        if (local.length >= limit) pool = recent.length >= limit ? recent : local
-      }
-      const unique = mode === 'topic'
-        ? shuffle(uniqueQuestions(pool, topicQuestionKey))
-        : uniqueQuestions(shuffle(pool), (q) => q.qid || q.id)
-      requireThat(unique.length > 0, '当前范围暂无可练题目，请调整地区或年份')
-      if (mode === 'mock' || daily) {
+      if (mode === 'topic') {
+        if (topic === '资料分析' && !subtopic && input.materialCount != null) {
+          const n = input.materialCount
+          requireThat(Number.isInteger(n) && n >= 1 && n <= 30, '请选择 1 至 30 篇材料')
+        }
+        rows = drawTopic(source, input, limit, shuffle)
+        requireThat(rows.length > 0, topic === '资料分析' && !subtopic
+          ? '当前范围暂无可练材料，请调整筛选条件'
+          : '当前范围暂无可练题目，请调整地区或年份')
+        title = (subtopic || topic || '行测综合') + (input.minutes ? '专项测试' : '专项练习')
+      } else {
+        let pool = topicPool(source, input)
+        if (daily) {
+          limit = 10
+          const selected = pref('region') || '重庆'
+          const local = pool.filter((q) => paperOf(q).region === selected)
+          const recent = local.filter((q) => paperOf(q).year >= 2022)
+          if (local.length >= limit) pool = recent.length >= limit ? recent : local
+        }
+        const unique = uniqueQuestions(shuffle(pool), (q) => q.qid || q.id)
+        requireThat(unique.length > 0, '当前范围暂无可练题目，请调整地区或年份')
         const weights = [15, 10, 30, 10, 35, 20]
         rows = []
         let cumulative = 0
@@ -239,9 +247,6 @@ export function createStudy(source, state, change, now = Date.now, hasInk = asyn
         if (rows.length < limit)
           rows.push(...unique.filter((q) => !rows.includes(q)).slice(0, limit - rows.length))
         title = daily ? '每日一练' : (region || '全国') + '行测模拟考试'
-      } else {
-        rows = unique.slice(0, limit)
-        title = (subtopic || topic || '行测综合') + (input.minutes ? '专项测试' : '专项练习')
       }
     }
     requireThat(rows.length, '这个范围还没有题目')
@@ -349,26 +354,29 @@ export function createStudy(source, state, change, now = Date.now, hasInk = asyn
       }))
     const eligible = wrongOnly ? attempts.filter(item => item.wrong) : attempts
     requireThat(eligible.length, '未找到已批阅的原答卷，请从学习记录核对。')
-    let selected = attempt ? eligible.find(a => a.id === attempt) : eligible[0]
-    requireThat(selected, '未找到这次作答。')
-    // Prefer the newest drawing over an empty retry. Older versions remain
-    // selectable even for very long histories. Avoid unbounded R2 reads.
-    if (!attempt && eligible.length > 1) {
-      const candidates = eligible.length > 20 ? [...eligible.slice(0, 19), eligible.at(-1)] : eligible
-      for (const item of candidates) {
-        if (await hasInk(item.id, question)) {
-          selected = item
-          break
-        }
-      }
+    const requested = attempt && eligible.find(item => item.id === attempt)
+    requireThat(!attempt || requested, '未找到这次作答。')
+    // Check this question, not just the session. Keep the original order and
+    // limit concurrent storage reads even for questions retried many times.
+    const versions = []
+    for (let i = 0; i < attempts.length; i += 5) {
+      const batch = attempts.slice(i, i + 5)
+      const present = await Promise.all(batch.map(item => hasInk(item.id, question)))
+      versions.push(...batch.filter((_, index) => present[index]))
     }
+    // A mistake is still readable without a drawing. Its answer and metadata
+    // are independent of the list of saved drawings.
+    const selected = wrongOnly
+      ? requested || versions.find(item => item.wrong) || eligible[0]
+      : versions.find(item => item.id === attempt) || versions[0]
+    requireThat(selected, '这道题还没有保存的笔迹。')
     const s = state.sessions[selected.id]
     await source.prefetch([question])
     const choice = s.answers[question] ?? ''
     return {
       id: s.id, title: s.title, mode: 'inkHistory', started: s.started, ended: s.ended,
       pos: 0, serverNow: now(), questions: [explain(getQ(question), choice, s.method)],
-      answers: { [question]: choice }, marks: {}, reviewAttempts: attempts,
+      answers: { [question]: choice }, marks: {}, reviewAttempt: selected, reviewAttempts: versions,
     }
   }
   async function search(params) {

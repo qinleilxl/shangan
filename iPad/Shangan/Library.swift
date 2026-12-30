@@ -2,19 +2,63 @@ import SwiftUI
 
 private let libraryPadding: CGFloat = 22
 
-private enum MethodPage: Hashable {
-  case lesson(MethodLesson)
-  case practice(Exam)
+private struct YearMenu: View {
+  @Binding var year: ExamYear
+  let papers: [Paper]
+  @State private var draft: ExamYear?
 
-  private var id: String {
-    switch self {
-    case .lesson(let lesson): "lesson:" + lesson.id
-    case .practice(let run): "practice:" + run.id
-    }
+  private func apply() {
+    if let draft, draft != year { year = draft }
+    draft = nil
   }
 
-  static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-  func hash(into hasher: inout Hasher) { hasher.combine(id) }
+  private func option(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
+        .lineLimit(1).minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .foregroundStyle(selected ? Palette.accent : Palette.ink)
+        .background(selected ? Palette.wash : Palette.paper, in: RoundedRectangle(cornerRadius: 9))
+        .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(selected ? Palette.accent : Palette.line) }
+        .contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
+  var body: some View {
+    let current = draft ?? year
+    Button { draft = year } label: {
+      BookmarkLabel(current: current.title, textWidth: 94)
+    }.buttonStyle(.plain).accessibilityLabel("年份").accessibilityValue(current.title)
+      .studyPopover(isPresented: Binding(
+        get: { draft != nil }, set: { if !$0 { apply() } }
+      )) {
+        let years = Set(papers.map(\.year)).sorted(by: >)
+        VStack(alignment: .leading, spacing: 10) {
+          HStack {
+            Text("选择年份").font(.headline)
+            Spacer()
+            Button("完成", action: apply).frame(minWidth: 44, minHeight: 44)
+              .accessibilityIdentifier("year.done")
+          }
+          HStack(spacing: 6) {
+            ForEach([ExamYear.all, .lastThree, .lastFive], id: \.self) { preset in
+              option(preset.title, selected: current == preset) {
+                draft = preset
+                apply()
+              }
+            }
+          }
+          Text("具体年份可多选").font(.footnote).foregroundStyle(Palette.soft)
+          ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+              ForEach(years, id: \.self) { value in
+                option(String(value), selected: current.selected.contains(value)) { draft = current.toggling(value) }
+              }
+            }
+          }.frame(height: min(250, CGFloat((years.count + 3) / 4) * 50))
+        }.padding(14).frame(width: 300).background(Palette.paper).tint(Palette.accent)
+      }
+  }
 }
 
 struct Library: View {
@@ -23,21 +67,23 @@ struct Library: View {
   let route: Route
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showMethodTop = false
-  @State private var methodPath: [MethodPage] = []
-  @State private var historyPractice: Exam?
+  @State private var methodPath: [MethodLesson] = []
   @State private var topic: Topic?
   @State private var selection: Paper?
   @State private var region = "重庆"
-  @State private var year = 0
+  @State private var year = ExamYear.all
   @State private var subject = "全部"
   @State private var query = ""
   @State private var savedViewportHeight: CGFloat?
   @State private var goal = 20
   @State private var settingGoal = false
   var papers: [Paper] {
-    app.papers.filter {
-      (region.isEmpty || $0.region == region) && (year == 0 || $0.year == year)
-        && (subject == "全部" || $0.subject == subject)
+    let scope = app.papers.filter {
+      (region.isEmpty || $0.region == region) && (subject == "全部" || $0.subject == subject)
+    }
+    let latest = scope.map(\.year).max() ?? 0
+    return scope.filter {
+      year.contains($0.year, latest: latest)
         && (query.isEmpty || $0.title.localizedCaseInsensitiveContains(query))
     }
   }
@@ -45,39 +91,21 @@ struct Library: View {
   var body: some View {
     if route == .methods {
       NavigationStack(path: $methodPath) {
-        libraryList.navigationDestination(for: MethodPage.self) { page in
-          switch page {
-          case .lesson(let lesson):
-            MethodDetail(lesson: lesson) { run in
-              guard app.route == .methods, methodPath.last == .lesson(lesson) else { return }
-              methodPath.append(.practice(run))
-            }
-          case .practice(let run):
-            MethodQuickPractice(initial: run)
-          }
+        libraryList.navigationDestination(for: MethodLesson.self) { lesson in
+          MethodDetail(lesson: lesson)
         }
       }
-      .onStudyChange(of: app.methodResume?.id, initial: true) { _ in resumeMethod() }
+      .onStudyChange(of: app.methodToOpen, initial: true) { _ in resumeMethod() }
       .onStudyChange(of: app.methodCatalogue) { _ in resumeMethod() }
-    } else if route == .history {
-      NavigationStack {
-        libraryList.navigationDestination(isPresented: Binding(
-          get: { historyPractice != nil }, set: { if !$0 { historyPractice = nil } }
-        )) {
-          if let historyPractice {
-            MethodQuickPractice(initial: historyPractice, backLabel: "返回学习记录")
-          }
-        }
-      }
     } else { libraryList }
   }
 
   private func resumeMethod() {
-    guard app.route == .methods, let run = app.methodResume,
-      let lesson = app.methodCatalogue?.first(where: { $0.id == run.method })
+    guard app.route == .methods, let id = app.methodToOpen,
+      let lesson = app.methodCatalogue?.first(where: { $0.id == id })
     else { return }
-    app.methodResume = nil
-    methodPath = [.lesson(lesson), .practice(run)]
+    app.methodToOpen = nil
+    methodPath = [lesson]
   }
 
   private var libraryList: some View {
@@ -101,8 +129,8 @@ struct Library: View {
             modules
           case .methods:
             MethodLibrary(scrolledDown: $showMethodTop) { lesson in
-              if app.methodResume != nil { app.methodResume = nil }
-              methodPath.append(.lesson(lesson))
+              if app.methodToOpen != nil { app.methodToOpen = nil }
+              methodPath.append(lesson)
             }
           case .mock:
             MockSetup()
@@ -129,9 +157,8 @@ struct Library: View {
               viewportHeight: savedViewportHeight)
           case .history:
             if home.recent.isEmpty { StationeryState("完成第一组练习后，这里就会有学习记录。") }
-            ForEach(home.recent) { recent in
-              HistoryRow(recent: recent) { historyPractice = $0 }
-            }
+            historySection(submitted: false)
+            historySection(submitted: true)
           }
         }.padding(libraryPadding).padding(.bottom, route == .methods ? 64 : 0).frame(maxWidth: 1170)
           .frame(maxWidth: .infinity)
@@ -241,6 +268,20 @@ struct Library: View {
       Text(value).font(.system(size: 19, weight: .semibold)).monospacedDigit()
     }.lineLimit(1).minimumScaleFactor(0.65).frame(maxWidth: .infinity, alignment: .leading)
   }
+  @ViewBuilder private func historySection(submitted: Bool) -> some View {
+    let records = home.recent.filter { ($0.ended != nil) == submitted }
+    if !records.isEmpty {
+      HStack(spacing: 10) {
+        Text(submitted ? "已交卷" : "未交卷").font(.title3.bold())
+        Text("\(records.count) 份").font(.subheadline).foregroundStyle(Palette.soft)
+        Rectangle().fill(Palette.line).frame(height: 1).accessibilityHidden(true)
+      }
+      .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+      .padding(.top, submitted && records.count < home.recent.count ? 12 : 0)
+      ForEach(records) { recent in HistoryRow(recent: recent) }
+    }
+  }
+
   func heading(_ title: String, to: Route) -> some View {
     HStack {
       Text(title).font(.system(size: 21, weight: .semibold))
@@ -275,12 +316,7 @@ struct Library: View {
         Text("全国").tag("")
         ForEach(regions, id: \.self) { Text($0).tag($0) }
       }
-      BookmarkMenu(title: "年份", current: year == 0 ? "全部年份" : String(year), selection: $year) {
-        Text("全部年份").tag(0)
-        ForEach(Set(app.papers.map(\.year)).sorted(by: >), id: \.self) {
-          Text(String($0)).tag($0)
-        }
-      }
+      YearMenu(year: $year, papers: app.papers)
       BookmarkMenu(title: "科目", current: subject, selection: $subject) {
         ForEach(["全部", "行测", "申论", "职测", "综应"], id: \.self) { Text($0).tag($0) }
       }
@@ -630,23 +666,6 @@ private struct MethodDetail: View {
   @EnvironmentObject var app: Study
   @Environment(\.dismiss) private var dismiss
   let lesson: MethodLesson
-  let openPractice: (Exam) -> Void
-  @State private var opening: String?
-  @State private var startError = ""
-
-  private func openQuestion(_ id: String) async {
-    startError = ""
-    defer { opening = nil }
-    do {
-      let run: Exam = try await app.site.request("/api/start", body: [
-        "mode": "method", "method": lesson.id, "quick": true, "question": id
-      ])
-      try Task.checkCancellation()
-      openPractice(run)
-    } catch {
-      if !Task.isCancelled { startError = error.localizedDescription }
-    }
-  }
 
   var body: some View {
     ScrollViewReader { reader in
@@ -674,16 +693,17 @@ private struct MethodDetail: View {
           }.padding(16).paper()
           Text("配套真题（\(lesson.questions.count) 题）").font(.title3.bold()).id("questions")
           ForEach(lesson.questions) { q in
-            Button { opening = q.id } label: {
+            Button {
+              app.begin(["mode": "method", "method": lesson.id, "quick": true, "question": q.id])
+            } label: {
               HStack {
                 StudyIcon("sticker-answercard", size: 26)
-                Text(opening == q.id ? "正在打开这道真题…" : "\(q.title.cleanTitle) · 第 \(q.originalNum) 题").multilineTextAlignment(.leading)
+                Text("\(q.title.cleanTitle) · 第 \(q.originalNum) 题").multilineTextAlignment(.leading)
                 Spacer()
                 StudyIcon("ink-ArrowUpRight")
               }.padding(.horizontal, 14).frame(minHeight: 48).paper(12).contentShape(Rectangle())
-            }.disabled(opening != nil).accessibilityIdentifier("method.question." + q.id)
+            }.disabled(app.busy).accessibilityIdentifier("method.question." + q.id)
           }
-          if !startError.isEmpty { Text(startError).foregroundStyle(Palette.bad) }
           if !lesson.aliases.isEmpty { Text("别名 · " + lesson.aliases.joined(separator: "、")).font(.caption) }
           if !lesson.refs.isEmpty { Text(lesson.refs.map(\.label).joined(separator: " · ")).font(.caption).foregroundStyle(Palette.soft) }
         }.padding(20).frame(maxWidth: 1180, alignment: .leading).frame(maxWidth: .infinity)
@@ -695,8 +715,6 @@ private struct MethodDetail: View {
           ToolbarItem(placement: .navigation) { Button("返回方法列表") { dismiss() } }
           ToolbarItem(placement: .primaryAction) { Button("配套真题") { reader.scrollTo("questions", anchor: .top) } }
         }
-    }.task(id: opening) {
-      if let opening { await openQuestion(opening) }
     }
   }
 }
@@ -719,143 +737,59 @@ private struct CachedExample: View {
   }
 }
 
-private struct MethodQuickPractice: View {
-  #if os(iOS)
-  private let practiceControlsPlacement: ToolbarItemPlacement = .bottomBar
-  #else
-  private let practiceControlsPlacement: ToolbarItemPlacement = .automatic
-  #endif
-  @EnvironmentObject var app: Study
-  @Environment(\.dismiss) private var dismiss
-  private let backLabel: String
-  @State private var run: Exam
-  @State private var index: Int
-  @State private var choice: String
-  @State private var activity: String?
-  private var busy: Bool { activity != nil }
-  @State private var error = ""
-
-  init(initial: Exam, backLabel: String = "返回解题方法") {
-    self.backLabel = backLabel
-    _run = State(initialValue: initial)
-    _index = State(initialValue: initial.pos)
-    _choice = State(initialValue: initial.answers[initial.question.id] ?? "")
-  }
-
-  private func change(_ pos: Int, answer: String? = nil, refreshOnly: Bool = false) {
-    guard !busy, run.questions.indices.contains(pos) else { return }
-    if let answer { choice = answer }
-    activity = answer != nil ? "正在核对答案…" : "正在读取第 \(pos + 1) 题…"
-    error = ""
-    Task {
-      defer { activity = nil }
-      do {
-        if !run.finished && !refreshOnly {
-          var payload: [String: Any] = ["id": run.id, "pos": pos]
-          if let answer {
-            payload["choice"] = answer
-            payload["base"] = run.answers[run.questions[pos].id] ?? ""
-            payload["lock"] = true
-          }
-          let _: Change = try await app.site.request("/api/update", body: payload)
-        }
-        let latest: Exam = try await app.site.request(Service.path("/api/session", ["id": run.id]))
-        run = latest
-        index = pos
-        choice = latest.answers[latest.questions[pos].id] ?? ""
-      } catch { self.error = error.localizedDescription }
-    }
-  }
-
-  var body: some View {
-    let q = run.questions[index]
-    let actual = run.answers[q.id] ?? ""
-      ScrollViewReader { reader in
-        ScrollView {
-          VStack(alignment: .leading, spacing: 14) {
-            Text("第 \(index + 1) / \(run.questions.count) 题").font(.title2.bold()).id("question")
-            Text("\(q.title.cleanTitle) · 原卷第 \(q.originalNum) 题").font(.subheadline).foregroundStyle(Palette.soft)
-            if let material = q.material { Reading(html: material, size: 16) }
-            Reading(html: q.stem)
-            ForEach(q.options.indices, id: \.self) { i in
-              let key = methodLetter(i)
-              let selected = (q.answer == nil ? choice : actual).contains(key)
-              let tint = q.answer?.contains(key) == true ? Palette.good :
-                (selected ? (q.answer == nil ? Palette.accent : Palette.bad) : Palette.soft)
-              Button {
-                let value = q.next(key, current: choice)
-                if q.kind == "multi" { choice = value } else { change(index, answer: value) }
-              } label: {
-                HStack(alignment: .top, spacing: 14) {
-                  Text(key).bold().frame(width: 30, height: 30).foregroundStyle(tint)
-                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-                  Reading(html: q.options[i], size: 16).allowsHitTesting(false)
-                }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                  .background(selected ? tint.opacity(0.08) : Palette.paper, in: RoundedRectangle(cornerRadius: 12))
-                  .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selected || q.answer?.contains(key) == true ? tint : Palette.fieldLine).allowsHitTesting(false) }
-              }.buttonStyle(.plain).disabled(busy || q.answer != nil)
-                .accessibilityIdentifier("answer.option." + key)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-            if q.kind == "multi" && q.answer == nil {
-              Button("核对本题") { change(index, answer: choice) }.buttonStyle(Action()).disabled(busy || choice.isEmpty)
-            }
-            if let answer = q.answer {
-              Text(actual.isEmpty ? "此题未作答" : actual == answer ? "答对了" : "答错了")
-                .font(.headline).foregroundStyle(actual == answer ? Palette.good : Palette.bad)
-              Explanation(question: q, choice: actual).id(q.id)
-            }
-            if !error.isEmpty {
-              Text(error).foregroundStyle(Palette.bad)
-              Button("刷新本题") { change(index, refreshOnly: true) }
-            }
-          }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
-        }.onStudyChange(of: index) { _ in reader.scrollTo("question", anchor: .top) }
-      }.background(Palette.ground).studyActivity(activity).navigationBarBackButtonHidden().navigationTitle("逐题练习")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) { Button(backLabel) { dismiss() } }
-          ToolbarItemGroup(placement: practiceControlsPlacement) {
-            Button("上一题") { change(index - 1) }.buttonStyle(Action(primary: false)).disabled(busy || index == 0)
-            Spacer()
-            Button("下一题") { change(index + 1) }.buttonStyle(Action()).disabled(busy || index + 1 == run.questions.count)
-          }
-        }
-  }
-}
-
 private struct HistoryRow: View {
   @EnvironmentObject var app: Study
   let recent: Summary
-  let openMethod: (Exam) -> Void
   @State private var confirming = false
+  private var submitted: Bool { recent.ended != nil }
+
+  private var status: some View {
+    HStack(spacing: 5) {
+      Image(systemName: submitted ? "checkmark.circle" : "clock").accessibilityHidden(true)
+      Text(submitted ? "已交卷" : "未交卷")
+    }
+    .font(.subheadline.weight(.semibold)).fixedSize()
+    .foregroundStyle(submitted ? Color(day: "#126749", night: "#89E1BE") : Color(day: "#884708", night: "#FFD38A"))
+    .padding(.horizontal, 10).padding(.vertical, 6)
+    .background(submitted ? Color(day: "#DFF3E9", night: "#183F37") : Color(day: "#FFF0CF", night: "#513A1D"),
+                in: RoundedRectangle(cornerRadius: 8))
+  }
+
+  private var details: some View {
+    VStack(alignment: .leading, spacing: 7) {
+      Text(recent.title.cleanTitle).font(.headline)
+      Text(Date(timeIntervalSince1970: recent.started / 1000).formatted(
+        date: .abbreviated, time: .shortened) + " 开始   ·   " + recent.progress)
+        .font(.subheadline).foregroundStyle(Palette.soft)
+      if recent.timed && !submitted {
+        TimelineView(.periodic(from: .now, by: recent.deadline == nil ? 60 : 1)) { context in
+          Text(recent.clockText(now: context.date, offset: app.homeOffset))
+            .font(.subheadline).monospacedDigit().foregroundStyle(Palette.soft)
+        }
+      }
+    }.multilineTextAlignment(.leading)
+  }
 
   var body: some View {
+    let action = Text(submitted ? "查看复盘" : "继续答题").foregroundStyle(Palette.accent)
     HStack(spacing: 16) {
       Button {
-        app.resume(recent.id, openMethod: openMethod)
+        app.resume(recent.id)
       } label: {
-        HStack {
-          VStack(alignment: .leading, spacing: 8) {
-            Text(recent.title.cleanTitle).font(.headline)
-            Text(Date(timeIntervalSince1970: recent.started / 1000).formatted(
-              date: .abbreviated, time: .shortened) + "   ·   " + recent.progress)
-              .font(.subheadline).foregroundStyle(Palette.soft)
-            if recent.timed && recent.ended == nil {
-              TimelineView(.periodic(from: .now, by: recent.deadline == nil ? 60 : 1)) { context in
-                Text(recent.clockText(now: context.date, offset: app.homeOffset))
-                  .font(.subheadline).monospacedDigit().foregroundStyle(Palette.soft)
-              }
-            }
-          }.multilineTextAlignment(.leading)
-          Spacer()
-          Text(recent.ended == nil ? "继续答题" : "查看复盘").foregroundStyle(Palette.accent)
-            .fixedSize()
-        }.contentShape(Rectangle())
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 14) {
+            status
+            details
+            Spacer(minLength: 0)
+            action.fixedSize()
+          }
+          VStack(alignment: .leading, spacing: 10) {
+            HStack { status; Spacer(); action }
+            details
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
       }.buttonStyle(.plain).accessibilityIdentifier("history.resume." + recent.id)
-      if recent.timed && recent.ended == nil {
+      if recent.timed && !submitted {
         Button("放弃本次", role: .destructive) { confirming = true }
           .buttonStyle(.plain).foregroundStyle(Palette.bad).fixedSize().frame(minHeight: 44)
           .accessibilityIdentifier("history.abandon." + recent.id)
@@ -952,6 +886,7 @@ private struct TopicSubset: Decodable {
   let name: String?
   let count: Int
   let total: Int?
+  let materials, totalMaterials: Int?
   let skills: [Skill]?
   struct Skill: Decodable {
     let name: String
@@ -963,7 +898,7 @@ private struct TopicSetup: View {
   @EnvironmentObject private var app: Study
   let topic: Topic
   @State private var region: String
-  @State private var year = 0
+  @State private var year = ExamYear.all
 
   init(topic: Topic, initialRegion: String) {
     self.topic = topic
@@ -972,7 +907,7 @@ private struct TopicSetup: View {
 
   var body: some View {
     let path = Service.path("/api/subsets", [
-      "topic": topic.topic, "region": region, "year": year == 0 ? "" : String(year),
+      "topic": topic.topic, "region": region, "year": year.value,
     ])
     TopicSetupForm(topic: topic.topic, region: $region, year: $year,
       papers: app.papers.filter { $0.subject == "行测" }, path: path, page: app.reads.entry(path))
@@ -985,27 +920,34 @@ private struct TopicSetupForm: View {
   @Environment(\.dismiss) private var dismiss
   let topic: String
   @Binding var region: String
-  @Binding var year: Int
+  @Binding var year: ExamYear
   let papers: [Paper]
   let path: String
   @ObservedObject var page: LibraryResource<[TopicSubset]>
   @State private var subtopic = ""
   @State private var skill = ""
   @State private var count = 10
+  @State private var materialCount = 1
   @State private var timed = false
   @State private var timing = Timing.daily
-
+  private var analysis: Bool { topic == "资料分析" }
+  private var byMaterial: Bool { analysis && subtopic.isEmpty && skill.isEmpty }
   private var selectedGroup: TopicSubset? { page.value?.first { $0.name == subtopic } }
+  private var selectedSkill: TopicSubset.Skill? { selectedGroup?.skills?.first { $0.name == skill } }
 
   private var total: Int {
     guard let rows = page.value else { return 0 }
     return rows.first?.total ?? rows.reduce(0) { $0 + $1.count }
   }
 
-  private var available: Int {
-    if !skill.isEmpty { return selectedGroup?.skills?.first { $0.name == skill }?.count ?? 0 }
+  private var availableQuestions: Int {
+    if !skill.isEmpty { return selectedSkill?.count ?? 0 }
     return subtopic.isEmpty ? total : selectedGroup?.count ?? 0
   }
+
+  private var availableMaterials: Int { page.value?.first?.totalMaterials ?? 0 }
+  private var practiceMaterials: Int { min(materialCount, availableMaterials) }
+  private var minutes: Int { byMaterial ? practiceMaterials * 5 : count }
 
   private func selectGroup(_ name: String) {
     subtopic = name
@@ -1019,18 +961,14 @@ private struct TopicSetupForm: View {
   private var filters: some View {
     HStack {
       BookmarkMenu(title: "地区", current: region.isEmpty ? "全国" : region, selection: Binding(
-        get: { region }, set: { if $0 != region { selectGroup(""); year = 0; region = $0 } }
+        get: { region }, set: { if $0 != region { selectGroup(""); year = .all; region = $0 } }
       )) {
         Text("全国").tag("")
         ForEach(Set(papers.map(\.region)).sorted(), id: \.self) { Text($0).tag($0) }
       }
-      BookmarkMenu(title: "年份", current: year == 0 ? "全部年份" : String(year), selection: Binding(
+      YearMenu(year: Binding(
         get: { year }, set: { if $0 != year { selectGroup(""); year = $0 } }
-      )) {
-        Text("全部年份").tag(0)
-        ForEach(Set(papers.filter { region.isEmpty || $0.region == region }.map(\.year)).sorted(by: >),
-          id: \.self) { Text(String($0)).tag($0) }
-      }
+      ), papers: papers.filter { region.isEmpty || $0.region == region })
     }
   }
 
@@ -1038,6 +976,7 @@ private struct TopicSetupForm: View {
 
   private func choice(_ value: String, title: String, count: Int, detail: Bool = false) -> some View {
     let selected = (detail ? skill : subtopic) == value
+    let material = analysis && value.isEmpty && !detail
     return Button {
       if detail { skill = value } else { selectGroup(value) }
     } label: {
@@ -1046,12 +985,13 @@ private struct TopicSetupForm: View {
         Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
           .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
-        Text(count.formatted()).font(.caption.monospacedDigit()).foregroundStyle(Palette.soft)
+        Text(count.formatted() + (material ? " 篇" : analysis ? " 题" : ""))
+          .font(.caption.monospacedDigit()).foregroundStyle(Palette.soft)
       }.padding(.horizontal, 10).padding(.vertical, 5).frame(maxWidth: .infinity, minHeight: 44)
         .foregroundStyle(selected ? Palette.accent : Palette.ink)
         .background(selected ? Palette.wash : Palette.paper, in: RoundedRectangle(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Palette.accent : Palette.line) }
-    }.buttonStyle(.plain).accessibilityLabel(title).accessibilityValue("\(count) 道题")
+    }.buttonStyle(.plain).accessibilityLabel(title).accessibilityValue(material ? "\(count) 篇材料" : "\(count) 道题")
       .accessibilityIdentifier((detail ? "topic.skill." : "topic.sub.") + value)
       .accessibilityAddTraits(selected ? .isSelected : [])
   }
@@ -1069,10 +1009,19 @@ private struct TopicSetupForm: View {
       if rows.isEmpty {
         Text("当前范围暂无题目，请调整地区或年份。").foregroundStyle(Palette.soft)
       } else {
+        // The earliest API only samples questions. The next version returns
+        // 'materials' on every group and always samples complete passages.
+        let passagesOnly = analysis && rows.first?.materials != nil
         LazyVGrid(columns: columns, spacing: 8) {
-          choice("", title: "全部考点", count: total)
-          ForEach(rows, id: \.name) { row in
-            if let name = row.name, !name.isEmpty { choice(name, title: name, count: row.count) }
+          if !analysis || availableMaterials > 0 {
+            choice("", title: "全部考点", count: analysis ? availableMaterials : total)
+          }
+          if !passagesOnly {
+            ForEach(rows, id: \.name) { row in
+              if let name = row.name, !name.isEmpty {
+                choice(name, title: name, count: row.count)
+              }
+            }
           }
         }
         if let group = selectedGroup, let skills = group.skills, !skills.isEmpty {
@@ -1084,8 +1033,17 @@ private struct TopicSetupForm: View {
             }
           }
         }
-        Text("可选 \(available) 道题，随机抽取").font(.footnote).foregroundStyle(Palette.soft)
-          .accessibilityIdentifier("topic.available")
+        if passagesOnly {
+          Text("当前服务只支持整篇练习。按题型或考点练习，请切换到本机题库或更新服务。").foregroundStyle(Palette.soft)
+        }
+        if byMaterial && availableMaterials == 0 {
+          Text("当前范围暂不支持按篇练习，可选题型按题练习。").foregroundStyle(Palette.soft)
+        } else {
+          Text(byMaterial
+            ? "可选 \(availableMaterials) 篇，共 \(availableQuestions) 题。综合练习保留同篇全部题目。"
+            : "可选 \(availableQuestions) 道题，随机抽取" + (analysis ? "。仅练匹配题目，保留材料。" : ""))
+            .font(.footnote).foregroundStyle(Palette.soft).accessibilityIdentifier("topic.available")
+        }
       }
     } else {
       ProgressView("正在加载考点…")
@@ -1094,11 +1052,12 @@ private struct TopicSetupForm: View {
 
   private func start() {
     var params: [String: Any] = [
-      "mode": "topic", "topic": topic, "subtopic": skill.isEmpty ? subtopic : skill, "count": count, "minutes": timed ? count : 0,
+      "mode": "topic", "topic": topic, "subtopic": skill.isEmpty ? subtopic : skill, "minutes": timed ? minutes : 0,
     ]
+    if byMaterial { params["materialCount"] = practiceMaterials } else { params["count"] = count }
     if timed { params["timing"] = timing.rawValue }
     if !region.isEmpty { params["region"] = region }
-    if year > 0 { params["year"] = year }
+    if year != .all { params["year"] = year.value }
     dismiss()
     app.begin(params)
   }
@@ -1110,19 +1069,26 @@ private struct TopicSetupForm: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
           choices
-          Text("练习题量").font(.headline).padding(.top, 6)
-          IndexTabs(title: "题量", selection: $count, choices: [5, 10, 15, 20, 30, 50]) { "\($0) 题" }
-          Toggle("限时测试 · \(count) 分钟", isOn: $timed)
-            .padding(.trailing, 6) // Keep the switch's painted edge inside the scroll view.
-          if timed { TimingPicker(timing: $timing) }
+          if !byMaterial || availableMaterials > 0 {
+            Text(byMaterial ? "练习篇数" : "练习题量").font(.headline).padding(.top, 6)
+            if byMaterial {
+              IndexTabs(title: "篇数", selection: Binding(get: { practiceMaterials }, set: { materialCount = $0 }),
+                choices: Array(1...min(6, availableMaterials))) { "\($0) 篇" }
+            } else {
+              IndexTabs(title: "题量", selection: $count, choices: [5, 10, 15, 20, 30, 50]) { "\($0) 题" }
+            }
+            Toggle("限时测试 · \(minutes) 分钟", isOn: $timed)
+              .padding(.trailing, 6) // Keep the switch's painted edge inside the scroll view.
+            if timed { TimingPicker(timing: $timing) }
+          }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
-      }
+      }.id(path)
       Divider()
       HStack {
         Button("取消") { dismiss() }.buttonStyle(Action(primary: false))
         Spacer()
         Button("开始练习", action: start).buttonStyle(Action())
-          .disabled(page.loading || page.error != nil || available == 0)
+          .disabled(page.loading || page.error != nil || availableQuestions == 0 || (byMaterial && practiceMaterials == 0))
       }
     }.padding(24).task(id: path) { await load() }
   }

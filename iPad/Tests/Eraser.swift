@@ -16,6 +16,15 @@ import Foundation
       id: "hidden", tool: "marker", color: "#FFD440", width: 20, area: "analysis",
       points: pen.points)
     let swipe = [CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 150)]
+    let material = PaperLayout(size: layout.size, blocks: [:], materialOnly: true)
+    let materialLine = Stroke(
+      id: "material", tool: "pen", color: pen.color, width: 2, area: "material", points: pen.points)
+    precondition(material.anchor(for: swipe).0 == "material")
+    precondition(layout.rect(for: materialLine) == nil && material.rect(for: pen) == nil)
+    precondition(material.rect(for: materialLine) == material.bounds)
+    let erased = InkEraser.erase([pen, materialLine], layout: material, path: [CGPoint(x: 100, y: 300)],
+      diameter: 18, style: .stroke, highlighterOnly: false)
+    precondition(erased == [pen])
     func erase(
       _ lines: [Stroke], _ style: EraserStyle, _ path: [CGPoint], only: Bool = false
     ) -> [Stroke] {

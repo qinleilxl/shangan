@@ -91,10 +91,12 @@ test(
     const target = { id: s.id, question: ids[0] }
     const body = { ...target, revision: '', strokes: [stroke] }
     assert.deepEqual(owner.getInk(target), { revision: '', strokes: [] })
+    assert.deepEqual(owner.saveInk({ ...body, strokes: [] }), { revision: '', strokes: [] })
     const first = owner.saveInk(body)
     assert(first.revision)
     assert.deepEqual(second.getInk(target), first)
     assert.throws(() => second.saveInk(body), status(409))
+    assert.throws(() => second.saveInk({ ...body, strokes: [] }), status(409))
     assert.throws(() => other.getInk(target), status(404))
     assert.throws(() => other.saveInk(body), status(404))
     assert.throws(() => owner.saveInk({ ...body, question: 'other' }), status(404))
