@@ -13,7 +13,10 @@ cat > "$work/AndroidManifest.xml" <<'XML'
     <instrumentation android:name=".PenTest" android:targetPackage="com.qinleilxl.shangan"/>
 </manifest>
 XML
-javac --release 17 -encoding UTF-8 -classpath "$platform" -d "$work/classes" app/src/androidTest/java/com/qinleilxl/shangan/test/*.java
+javac --release 17 -encoding UTF-8 -classpath "$platform" -d "$work/classes" \
+  -implicit:none -sourcepath app/src/main/java \
+  app/src/androidTest/java/com/qinleilxl/shangan/HistoryGestureTest.java \
+  app/src/androidTest/java/com/qinleilxl/shangan/test/*.java
 jar cf "$work/classes.jar" -C "$work/classes" .
 "$bt/d8" --min-api 26 --lib "$platform" --output "$work/dex" "$work/classes.jar"
 "$bt/aapt2" link -I "$platform" -o "$work/test.apk" --min-sdk-version 26 --target-sdk-version 35 --manifest "$work/AndroidManifest.xml"

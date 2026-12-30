@@ -1,6 +1,6 @@
 # 上岸手记
 
-[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.14 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/ShanganPad-1.2.14.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.8（45）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/Shangan-iPad-2.4.8-45.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
+[网页版演示](https://shangan.qinleilxl.com) · [下载 Android 1.2.17 APK](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.17/ShanganPad-1.2.17.apk) · [iPad 加入 TestFlight](https://testflight.apple.com/join/X85dnRyP) · [下载 iPad 2.4.8（45）Xcode 工程](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/Shangan-iPad-2.4.8-45.zip) · [下载源码 ZIP](https://github.com/qinleilxl/shangan/archive/refs/heads/main.zip) · [个人部署](./DEPLOY.md)
 
 上岸手记是一套公考练习工具。可以在电脑上按考点刷题，在手机上继续模考，也可以在 Android 平板或 iPad 上用手写笔直接在题目上演算。支持行测、申论、职测和综应，默认备考地区为重庆，可在右上角切换。
 
@@ -25,6 +25,8 @@ Web、Android 和 iPad 共用一份考点索引。选择「数量关系」可直
 维护完整题库时，导入所有试卷后运行 `npm run bank:topics` 重建同题索引与考点索引，再运行 `node scripts/offline-web.mjs` 更新离线网页和 iPad 资源。用 `python3 scripts/topic-skills.py --check` 检查分类结果能否复现，`npm test` 验证题量与抽题。仅使用部分题库时可直接使用随源码提供的完整索引。
 
 ## 平板笔迹
+
+[Android 1.2.17](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.17) 修复了 OPPO Pad（OPD2101）上三指双击无法重做笔迹的问题。可直接覆盖安装同签名旧版，无需重新导入题库。
 
 点工具栏的垃圾桶可清空本题笔迹，误清时点撤销即可恢复。清空笔迹会保留答案、标记和其他题目的笔迹。Android 平板如果无法使用三指双击重做，可以用双指按住纸面 0.6 秒后松开，或点工具栏的重做按钮。
 
@@ -70,7 +72,7 @@ node scripts/offline-web.mjs
 | 使用方式 | 从哪里开始 | 学习记录 |
 | --- | --- | --- |
 | 网页版 | 打开 [shangan.qinleilxl.com](https://shangan.qinleilxl.com)，无需登录即可练习 | 未登录保存在此浏览器，登录后按账号同步 |
-| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.14)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
+| Android 平板应用 | [下载签名 APK](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.17)，安装后可在「手写体验」测试笔和手指 | 优先导入题库，未登录的记录只存本机 |
 | iPad 原生应用 | 在 Mac 上用 [Xcode 编译并签名安装](./iPad/README.md#从-mac-安装到-ipad) | 优先导入题库，未登录的记录只存本机 |
 | 本机网页 | 按下方步骤准备 Node.js、依赖和题库 | 默认保存在本机 SQLite 数据库 |
 

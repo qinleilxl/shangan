@@ -2,7 +2,7 @@
 
 **[下载完整离线题库](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan.bank)** · [导入、更新与来源说明](../docs/BANK.md) · [逐卷来源表](https://github.com/qinleilxl/shangan/releases/download/bank-2027-cc907d26ce/Shangan-Papers.csv)
 
-**[下载 Android 平板版 1.2.14](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.14/ShanganPad-1.2.14.apk)** · [版本说明与 SHA-256 校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.14)
+**[下载 Android 平板版 1.2.17](https://github.com/qinleilxl/shangan/releases/download/android-v1.2.17/ShanganPad-1.2.17.apk)** · [版本说明与 SHA-256 校验值](https://github.com/qinleilxl/shangan/releases/tag/android-v1.2.17)
 
 适用于 Android 8.0 及以上平板。需要启用系统 WebView。已在 Android 11 自带的 WebView 83 上验证离线首次启动和题库导入。安装包不依赖 Google Play 服务或品牌手写笔 SDK。首次打开点「导入离线题库」，在系统文件选择器中选择已下载的 `Shangan.bank`。校验通过后可断网刷题，题目和已收录配图均在本机读取。以后在侧栏点「更新题库」即可更换文件。登录和云同步需要网络。已安装同签名旧版时，直接覆盖安装以保留本机记录。
 
@@ -34,6 +34,8 @@
 
 ## 从旧版升级
 
+1.2.17 修复了 OPPO Pad（OPD2101）上三指双击无法重做笔迹的问题。撤销一笔后，在答题区同一位置用三根手指快速点两次即可恢复。已安装同签名的 1.2.14 正式版或 1.2.15、1.2.16 测试版时，可以直接覆盖安装。正式版不含临时手势诊断日志。
+
 1.2.7 支持单指左右滑动切题。提示出现后继续滑动即可切题，提前松开会回弹。首尾题不会循环跳转。兼容书写开启时，点手掌切回浏览模式再滑动。只有成功切题才请求系统触觉反馈，实际振感取决于硬件和系统的触摸反馈设置。
 
 同签名旧版可直接覆盖安装。保留应用数据，已导入的同版本题库无需重新下载。
@@ -44,7 +46,7 @@
 
 1.2.3 修复了部分 Android 平板点选答案时，蓝色圆角边框外多出一圈直角细框的问题。使用外接键盘时，按 Tab 仍会显示焦点提示。已安装同签名 1.2.2 的用户可以直接覆盖安装，无需重新导入题库。
 
-若 1.2.0 或 1.2.1 停留在「正在打开上岸手记」，直接覆盖安装 1.2.14，无需卸载、清除数据或重下题库。首次打开可在断网状态下选择「体验手写」或「导入离线题库」。若仍无法启动，点「重新打开」，并在反馈中附上设备型号、系统版本和页面显示的 WebView 版本。
+若 1.2.0 或 1.2.1 停留在「正在打开上岸手记」，直接覆盖安装 1.2.17，无需卸载、清除数据或重下题库。首次打开可在断网状态下选择「体验手写」或「导入离线题库」。若仍无法启动，点「重新打开」，并在反馈中附上设备型号、系统版本和页面显示的 WebView 版本。
 
 ## 答题与手写
 

@@ -26,7 +26,8 @@ final class TabletView extends WebView {
     TabletView(MainActivity parent) {
         super(parent);
         owner = parent;
-        history = new HistoryGesture(getResources().getDisplayMetrics().density);
+        history = new HistoryGesture(getResources().getDisplayMetrics().density,
+                "OPPO".equalsIgnoreCase(Build.MANUFACTURER) && "OPD2101".equals(Build.MODEL));
         if (Build.VERSION.SDK_INT >= 33) setAutoHandwritingEnabled(false);
     }
 

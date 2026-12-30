@@ -4,22 +4,27 @@ import android.graphics.PointF;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 
-/** Recognize on Android's complete contact stream, before WebView can merge
+/** Recognize on Android's contact stream, before WebView can merge
  * consecutive taps or convert the first finger's movement into a scroll. */
 final class HistoryGesture {
     private static final long TAP_MS = 450, GAP_MS = 500, HOLD_MS = 600;
     private final SparseArray<PointF> starts = new SparseArray<>(3);
     private final float slop;
+    private final boolean oppoPad;
     private int previous;
     private long released, secondDown, firstUp;
+    private long thirdDown, interrupted;
+    private float interruptedX, interruptedY;
 
-    HistoryGesture(float density) {
+    HistoryGesture(float density, boolean oppoPad) {
         slop = 24 * density;
+        this.oppoPad = oppoPad;
     }
 
     void reset() {
         starts.clear();
         previous = 0;
+        interrupted = 0;
     }
 
     boolean multi() {
@@ -35,10 +40,14 @@ final class HistoryGesture {
         } else if (starts.size() == 0) {
             return null;
         }
-        if (rejected || action == MotionEvent.ACTION_CANCEL) {
+        if (rejected) {
             reset();
             return null;
         }
+        // ViewGroup can forward CANCEL without translating window coordinates
+        // to this view. Its coordinates are not movement samples. Use only
+        // the validated child-local contacts from before the interruption.
+        if (action == MotionEvent.ACTION_CANCEL) return interruptedTap(event, now);
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             int index = event.getActionIndex();
             int tool = event.getToolType(index);
@@ -49,6 +58,7 @@ final class HistoryGesture {
             }
             starts.put(event.getPointerId(index), new PointF(event.getX(index), event.getY(index)));
             if (starts.size() == 2) secondDown = now;
+            if (starts.size() == 3) thirdDown = now;
         }
         // Android compacts indices as fingers lift. Track the original IDs,
         // including batched movement, until the last finger has lifted.
@@ -68,6 +78,7 @@ final class HistoryGesture {
         if (action == MotionEvent.ACTION_POINTER_UP && firstUp == 0) firstUp = now;
         if (action != MotionEvent.ACTION_UP) return null;
 
+        interrupted = 0;
         int fingers = starts.size();
         starts.clear();
         // Alternative for systems that reserve three-finger gestures. Require
@@ -85,6 +96,31 @@ final class HistoryGesture {
             previous = fingers;
             released = now;
         }
+        return null;
+    }
+
+    // ColorOS on OPD2101 can take over as soon as finger three lands, even
+    // with both screenshot gestures disabled. Never infer a missing finger.
+    // Keep this pair separate from completed taps, palm rejection and holds.
+    private String interruptedTap(MotionEvent event, long now) {
+        if (!oppoPad || starts.size() != 3 || event.getPointerCount() != 3 || firstUp != 0 ||
+                thirdDown - event.getDownTime() > 120 || now < thirdDown || now - thirdDown > 45) {
+            reset();
+            return null;
+        }
+        PointF a = starts.valueAt(0), b = starts.valueAt(1), c = starts.valueAt(2);
+        float x = (a.x + b.x + c.x) / 3;
+        float y = (a.y + b.y + c.y) / 3;
+        long gap = thirdDown - interrupted;
+        float dx = x - interruptedX, dy = y - interruptedY;
+        boolean match = interrupted != 0 && gap >= 90 && gap <= 450 &&
+                dx * dx + dy * dy <= 9 * slop * slop;
+        reset();
+        if (match) return "redo";
+        interrupted = thirdDown;
+        interruptedX = x;
+        interruptedY = y;
+        released = now;
         return null;
     }
 
